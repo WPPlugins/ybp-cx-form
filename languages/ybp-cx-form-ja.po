@@ -1,0 +1,1621 @@
+
+msgid ""
+msgstr ""
+"Project-Id-Version: YBP CX Form 1.0.5\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-09-12 07:06+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: ja\n"
+"Language-Team: ja <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#, python-format
+msgid "%s (Copy)"
+msgstr "%s（コピー）"
+
+msgid "(no title)"
+msgstr "（タイトルなし）"
+
+msgid "1 column"
+msgstr "1列"
+
+msgid "1/2 width"
+msgstr "1/2幅"
+
+msgid "1/3 width"
+msgstr "1/3幅"
+
+msgid "1/4 width"
+msgstr "1/4幅"
+
+msgid "2 columns"
+msgstr "2列"
+
+msgid "2/3 width"
+msgstr "2/3幅"
+
+msgid "3 columns"
+msgstr "3列"
+
+msgid "3/4 width"
+msgstr "3/4幅"
+
+msgid "4 columns"
+msgstr "4列"
+
+msgid "A basic application form for services or consultations."
+msgstr "サービスや相談の申込みに使える基本フォームです。"
+
+msgid "A checkbox for agreement or consent."
+msgstr "同意や承諾を確認するチェックボックスです。"
+
+msgid "A confirmation email has been sent to the email address you entered."
+msgstr "ご入力いただいたメールアドレス宛に確認メールをお送りしました。"
+
+msgid "A dropdown for selecting one option."
+msgstr "プルダウンから1つの選択肢を選ぶ項目です。"
+
+msgid "A field for entering a number."
+msgstr "数値を入力する項目です。"
+
+msgid "A field for entering a telephone number."
+msgstr "電話番号を入力する項目です。"
+
+msgid "A field for entering a website URL."
+msgstr "WebサイトのURLを入力する項目です。"
+
+msgid "A field for entering an email address."
+msgstr "メールアドレスを入力する項目です。"
+
+msgid "A field for selecting or entering a date."
+msgstr "日付を選択または入力する項目です。"
+
+msgid "A form for requesting brochures, guides, or other materials."
+msgstr "資料・パンフレットなどの請求に使えるフォームです。"
+
+#, python-brace-format
+msgid ""
+"A form was submitted from the website.\n"
+"\n"
+"{All entered fields|all_fields}"
+msgstr ""
+"Webサイトからフォームが送信されました。\n"
+"\n"
+"{入力内容すべて|all_fields}"
+
+#, python-brace-format
+msgid ""
+"A form was submitted.\n"
+"\n"
+"{all_fields}"
+msgstr ""
+"フォームが送信されました。\n"
+"\n"
+"{all_fields}"
+
+msgid "A general contact form with name, email, category, and message fields."
+msgstr "氏名・メールアドレス・お問い合わせ種別・内容を備えた一般的なお問い合わせフォームです。"
+
+msgid "A lightweight survey form with an optional email field."
+msgstr "メールアドレスを任意にした簡易アンケートフォームです。"
+
+msgid "A multi-line field for longer text."
+msgstr "長い文章を入力できる複数行の項目です。"
+
+msgid ""
+"A ready-to-use contact form with page content, confirmation, Thanks, and "
+"mail settings."
+msgstr "ページ本文・確認画面・Thanks・メール設定まで用意した、すぐに使えるお問い合わせフォームです。"
+
+msgid "A simple event registration form that can later be extended by an add-on."
+msgstr "将来アドオンで拡張できる簡易イベント・セミナー申込みフォームです。"
+
+msgid "A single-line text input field."
+msgstr "1行のテキスト入力欄です。"
+
+msgid "About services"
+msgstr "サービスについて"
+
+msgid "Above field"
+msgstr "上に表示"
+
+msgid "Acceptance"
+msgstr "同意チェック"
+
+msgid "Accepted"
+msgstr "同意済み"
+
+msgid "Actions"
+msgstr "操作"
+
+msgid "Add"
+msgstr "追加"
+
+msgid "Add Field"
+msgstr "フィールドを追加"
+
+msgid "Add New"
+msgstr "新規追加"
+
+msgid "Add New Form"
+msgstr "フォームを新規追加"
+
+msgid "Add a row layout"
+msgstr "行レイアウトを追加"
+
+#, no-python-format, python-format
+msgid ""
+"Add fields and content blocks, drag them to reorder, and choose each item "
+"width. 50% items can sit side by side; 33% items can form three columns."
+msgstr "項目や文章ブロックを追加し、ドラッグで並べ替え、各項目の幅を選択できます。50%は2列、33%は3列として配置できます。"
+
+msgid ""
+"Add fields and content blocks, drag them to reorder, and choose each item "
+"width. Reusable fields can be selected from the field library."
+msgstr "項目や文章ブロックを追加し、ドラッグで並べ替え、各項目の幅を選択できます。再利用する項目はフィールドライブラリから追加できます。"
+
+msgid "Add from library"
+msgstr "ライブラリから追加"
+
+msgid "Add row"
+msgstr "行を追加"
+
+msgid "Add, edit, and manage reusable fields."
+msgstr "再利用できるフィールドを追加・編集・管理します。"
+
+msgid "Adds a heading inside the form."
+msgstr "フォーム内に見出しを追加します。"
+
+msgid "Adds a visual separator inside the form."
+msgstr "フォーム内に区切り線を追加します。"
+
+msgid "Adds explanatory text inside the form."
+msgstr "フォーム内に説明文を追加します。"
+
+msgid "Administrator notification"
+msgstr "管理者宛メール"
+
+msgid "Administrator notification address"
+msgstr "管理者通知先メールアドレス"
+
+msgid "After sending"
+msgstr "送信後の動作"
+
+msgid "All entered fields"
+msgstr "入力内容すべて"
+
+#, python-brace-format
+msgid ""
+"An inquiry was submitted from the website.\n"
+"\n"
+"Form: {Form name|form_title}\n"
+"\n"
+"Full name: {Full name|full_name}\n"
+"Email: {Email|email}\n"
+"Telephone: {Telephone|phone}\n"
+"Inquiry type: {Inquiry type|inquiry_type}\n"
+"\n"
+"Inquiry details:\n"
+"{Inquiry details|message}"
+msgstr ""
+"Webサイトからお問い合わせがありました。\n"
+"\n"
+"フォーム：{フォーム名|form_title}\n"
+"\n"
+"氏名：{氏名|full_name}\n"
+"メールアドレス：{メールアドレス|email}\n"
+"電話番号：{電話番号|phone}\n"
+"お問い合わせ種別：{お問い合わせ種別|inquiry_type}\n"
+"\n"
+"お問い合わせ内容：\n"
+"{お問い合わせ内容|message}"
+
+#, python-brace-format
+msgid ""
+"An inquiry was submitted from the website.\n"
+"\n"
+"Form: {Form name|form_title}\n"
+"\n"
+"{All entered fields|all_fields}"
+msgstr ""
+"Webサイトからお問い合わせがありました。\n"
+"\n"
+"フォーム：{フォーム名|form_title}\n"
+"\n"
+"{入力内容すべて|all_fields}"
+
+#, python-brace-format
+msgid ""
+"An inquiry was submitted from the website.\n"
+"\n"
+"Form: {form_title}\n"
+"\n"
+"{all_fields}"
+msgstr ""
+"ウェブサイトからお問い合わせがありました。\n"
+"\n"
+"フォーム：{form_title}\n"
+"\n"
+"{all_fields}"
+
+msgid "Application"
+msgstr "お申し込み"
+
+msgid "Automatic reply to sender"
+msgstr "送信者への自動返信"
+
+msgid "Available fields"
+msgstr "使えるフィールド"
+
+msgid "BCC"
+msgstr "BCC"
+
+msgid "Back"
+msgstr "戻る"
+
+msgid "Back button"
+msgstr "戻るボタン"
+
+msgid "Back button label"
+msgstr "戻るボタンの表示名"
+
+msgid "Back to Field Library"
+msgstr "フィールドライブラリへ戻る"
+
+msgid "Back to dashboard"
+msgstr "ダッシュボードに戻る"
+
+msgid "Back to form"
+msgstr "フォームへ戻る"
+
+msgid "Back to form button"
+msgstr "フォームへ戻るボタン"
+
+msgid "Back to form button label"
+msgstr "フォームへ戻るボタンの表示名"
+
+msgid "Basic field"
+msgstr "基本フィールド"
+
+msgid "Blank form"
+msgstr "空のフォーム"
+
+msgid "Body"
+msgstr "本文"
+
+#, python-brace-format
+msgid ""
+"Build an original Thanks screen freely with HTML. Use {back_to_form} where "
+"the return button should appear. Field tags and {all_fields} can also be "
+"used."
+msgstr ""
+"オリジナルのThanks画面をHTMLで自由に作成できます。戻るボタンを表示する位置に {back_to_form} "
+"を入れてください。各フィールドの差し込みタグと {all_fields} も利用できます。"
+
+#, python-brace-format
+msgid ""
+"Build the Thanks screen freely. Use {back_to_form} where the return button "
+"should appear. Field tags and {all_fields} can also be used."
+msgstr ""
+"Thanks画面は自由に作成できます。戻るボタンを表示する位置に {back_to_form} を入れてください。各フィールドの差し込みタグと "
+"{all_fields} も利用できます。"
+
+#, python-brace-format
+msgid ""
+"Build the confirmation screen freely with HTML. Available placeholders: "
+"{confirmation_fields}, {back_button}, {send_button}, {all_fields}, and each "
+"field tag."
+msgstr "確認画面をHTMLで自由に作成できます。{confirmation_fields}、{back_button}、{send_button}、{all_fields}、各フィールドの差し込みタグを利用できます。"
+
+#, python-brace-format
+msgid ""
+"Build the confirmation screen freely. Available placeholders: "
+"{confirmation_fields}, {back_button}, {send_button}, {all_fields}, and each "
+"field tag."
+msgstr "確認画面は自由に作成できます。{confirmation_fields}、{back_button}、{send_button}、{all_fields}、各フィールドの差し込みタグを利用できます。"
+
+msgid "Building / Room"
+msgstr "建物名・部屋番号"
+
+msgid "Button labels"
+msgstr "ボタン表示名"
+
+msgid "CC"
+msgstr "CC"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Checkboxes"
+msgstr "チェックボックス"
+
+msgid "Choice"
+msgstr "選択肢"
+
+msgid "Choices (one per line)"
+msgstr "選択肢（1行に1つ）"
+
+msgid "Choose a form to edit, duplicate, view, or reuse by shortcode."
+msgstr "フォームを選んで編集・複製・表示したり、ショートコードで再利用できます。"
+
+msgid ""
+"Choose a ready-made form or continue with the blank form. You can change "
+"everything afterward."
+msgstr "完成済みテンプレートを選ぶか、空のフォームから作成できます。作成後はすべて編集できます。"
+
+#, python-brace-format
+msgid ""
+"Choose an item below to insert a readable tag. Experienced users can also "
+"type the short form such as {email} directly."
+msgstr "下から項目を選ぶと、読みやすい差し込みタグを挿入できます。慣れている場合は {email} のような短い形式を直接入力することもできます。"
+
+msgid "City"
+msgstr "市区町村"
+
+msgid "Click a tag to insert it into the last focused subject/body field."
+msgstr "タグをクリックすると、最後に選択した件名または本文へ挿入します。"
+
+msgid ""
+"Columns are divided evenly when you change the layout by drag-and-drop. "
+"Change this only when you need a custom ratio."
+msgstr "ドラッグ＆ドロップで列構成を変えると均等幅になります。比率を細かく調整したい場合だけ変更してください。"
+
+msgid "Comments"
+msgstr "ご意見・ご感想"
+
+msgid "Common"
+msgstr "共通"
+
+msgid "Common settings"
+msgstr "共通設定"
+
+msgid "Company"
+msgstr "会社名"
+
+msgid "Confirm"
+msgstr "確認する"
+
+msgid "Confirm your inquiry"
+msgstr "お問い合わせ内容の確認"
+
+msgid "Confirmation"
+msgstr "送信確認"
+
+msgid "Confirmation heading"
+msgstr "確認画面の見出し"
+
+msgid "Confirmation screen"
+msgstr "確認画面"
+
+msgid "Consultation"
+msgstr "ご相談"
+
+msgid "Contact X Form"
+msgstr "Contact X Form"
+
+msgid "Contact form"
+msgstr "お問い合わせ"
+
+msgid "Contact us"
+msgstr "お問い合わせ"
+
+msgid "Copied"
+msgstr "コピーしました"
+
+msgid "Copy"
+msgstr "コピー"
+
+msgid "Create a new form"
+msgstr "新しいフォームを作成"
+
+msgid "Create new field"
+msgstr "新しいフィールドを作成"
+
+msgid "Created fields"
+msgstr "作成済みフィールド"
+
+msgid "Custom field deleted."
+msgstr "カスタムフィールドを削除しました。"
+
+msgid "Custom field updated."
+msgstr "カスタムフィールドを更新しました。"
+
+msgid "Dashboard"
+msgstr "ダッシュボード"
+
+msgid "Date"
+msgstr "日付"
+
+msgid "Date of birth"
+msgstr "生年月日"
+
+msgid "Dedicated page"
+msgstr "専用ページ"
+
+msgid "Dedicated page + shortcode"
+msgstr "専用ページ＋ショートコード"
+
+msgid "Default label position"
+msgstr "ラベル位置の初期値"
+
+msgid "Default reply-to email"
+msgstr "返信先メールアドレスの初期値"
+
+msgid "Default requirement"
+msgstr "必須設定の初期値"
+
+msgid "Default sender email"
+msgstr "送信元メールアドレスの初期値"
+
+msgid "Default sender name"
+msgstr "送信元名の初期値"
+
+msgid "Default width"
+msgstr "幅の初期値"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Delete this field?"
+msgstr "このフィールドを削除しますか？"
+
+msgid "Delete unavailable"
+msgstr "削除不可"
+
+msgid "Department"
+msgstr "部署名"
+
+msgid "Disabled"
+msgstr "無効"
+
+msgid "Dissatisfied"
+msgstr "不満"
+
+msgid "Divider"
+msgstr "区切り線"
+
+msgid "Do not display"
+msgstr "表示しない"
+
+msgid "Document request"
+msgstr "資料請求"
+
+msgid ""
+"Drag a field onto a highlighted insertion point. You can insert it above, "
+"below, or between existing fields."
+msgstr "強調表示された挿入位置へフィールドをドラッグしてください。既存フィールドの上・下・間にも追加できます。"
+
+msgid "Drag fields here and arrange them in the order you want."
+msgstr "フィールドをここへドラッグし、好きな順番に並べます。"
+
+msgid ""
+"Drag to place. Ctrl/Command-click selects multiple fields, Shift-click "
+"selects a range, and double-click adds one field."
+msgstr "ドラッグして配置します。Ctrl／Command＋クリックで複数選択、Shift＋クリックで範囲選択、ダブルクリックで1項目を追加します。"
+
+msgid "Drop a field here"
+msgstr "ここにフィールドをドロップ"
+
+msgid "Drop here as a new row"
+msgstr "新しい行としてここにドロップ"
+
+msgid "Drop here to add to the same row"
+msgstr "同じ行に追加するにはここにドロップ"
+
+msgid "Duplicate"
+msgstr "複製"
+
+msgid "Edit"
+msgstr "編集"
+
+msgid "Edit Field"
+msgstr "フィールドを編集"
+
+msgid "Edit Form"
+msgstr "フォームを編集"
+
+msgid ""
+"Edit the slug with the normal WordPress permalink controls. The public URL "
+"is root-level, such as /contact/, with no extra contact-form directory."
+msgstr ""
+"スラッグはWordPress標準のパーマリンク操作で編集できます。公開URLは /contact/ のようなルート直下となり、余計な contact-"
+"form ディレクトリは入りません。"
+
+msgid ""
+"Edit the slug with the normal WordPress permalink controls. The public URL "
+"is root-level, such as /contact/, with no extra directory."
+msgstr ""
+"スラッグは通常のWordPressのパーマリンク欄で編集できます。公開URLは /contact/ "
+"のようなルート直下になり、余計なディレクトリは入りません。"
+
+msgid "Email"
+msgstr "メールアドレス"
+
+msgid "Enable a dedicated public page for this form"
+msgstr "このフォームの専用公開ページを有効にする"
+
+msgid "Enable a public form page for this form"
+msgstr "このフォームの公開フォームページを有効にする"
+
+msgid "Enter the required information and click the Confirm button."
+msgstr "必要事項をご入力のうえ、「確認する」ボタンを押してください。"
+
+msgid ""
+"Enter the required information and click the Confirm button. We will review "
+"your message and respond in due course."
+msgstr "必要事項をご入力のうえ、「確認する」ボタンを押してください。内容を確認のうえ、順次ご返信いたします。"
+
+msgid "Entered values"
+msgstr "入力内容"
+
+msgid "Event / seminar application"
+msgstr "イベント・セミナー申込み"
+
+msgid ""
+"Featured image, title, status, and revisions use the normal WordPress "
+"controls."
+msgstr "アイキャッチ画像、タイトル、公開状態、リビジョンはWordPress標準の操作を使用します。"
+
+msgid "Field"
+msgstr "フィールド"
+
+msgid "Field Library"
+msgstr "フィールドライブラリ"
+
+msgid "Field description"
+msgstr "項目の説明"
+
+msgid "Field key"
+msgstr "フィールドキー"
+
+msgid "Field library"
+msgstr "フィールドライブラリ"
+
+msgid "Field name"
+msgstr "フィールド名"
+
+msgid "Field type"
+msgstr "項目タイプ"
+
+msgid "Fields created here or from a form can be reused in every form."
+msgstr "ここ、またはフォーム編集画面で作成したフィールドは、すべてのフォームで再利用できます。"
+
+msgid "First button label"
+msgstr "入力画面のボタン表示名"
+
+msgid "First name"
+msgstr "名"
+
+msgid "First name (Kana)"
+msgstr "名（フリガナ）"
+
+msgid ""
+"For two columns, set two consecutive fields to 1/2 width. Use New row when "
+"you want to force the next field onto a new line."
+msgstr "横2列にする場合は、並べたい2項目をそれぞれ1/2幅に設定します。次の項目を必ず新しい行から始めたい場合は「新しい行」を使います。"
+
+msgid "Forces the next item to start on a new row."
+msgstr "次の項目を新しい行から開始します。"
+
+msgid "Form"
+msgstr "フォーム"
+
+msgid "Form Builder"
+msgstr "フォームビルダー"
+
+msgid "Form ID"
+msgstr "フォームID"
+
+msgid "Form Page / Confirmation / Thanks"
+msgstr "専用ページ・確認画面・Thanks"
+
+msgid "Form draft updated."
+msgstr "フォームの下書きを更新しました。"
+
+msgid "Form fields"
+msgstr "フォーム項目"
+
+msgid "Form layout"
+msgstr "フォームレイアウト"
+
+msgid "Form name"
+msgstr "フォーム名"
+
+msgid "Form page"
+msgstr "フォームページ"
+
+msgid "Form page + shortcode"
+msgstr "フォームページ＋ショートコード"
+
+msgid "Form published."
+msgstr "フォームを公開しました。"
+
+msgid "Form restored from revision."
+msgstr "フォームをリビジョンから復元しました。"
+
+msgid "Form saved."
+msgstr "フォームを保存しました。"
+
+msgid "Form scheduled."
+msgstr "フォームを予約しました。"
+
+msgid "Form settings"
+msgstr "フォーム設定"
+
+msgid "Form submitted."
+msgstr "フォームを送信しました。"
+
+msgid "Form updated."
+msgstr "フォームを更新しました。"
+
+msgid "Forms"
+msgstr "フォーム一覧"
+
+msgid "From email"
+msgstr "送信元メールアドレス"
+
+msgid "From name"
+msgstr "送信元名"
+
+msgid "Full name"
+msgstr "氏名"
+
+msgid "Full name (Kana)"
+msgstr "氏名（フリガナ）"
+
+msgid "Full width"
+msgstr "全幅"
+
+msgid "General inquiry"
+msgstr "一般的なお問い合わせ"
+
+msgid "Heading"
+msgstr "見出し"
+
+msgid ""
+"If you do not receive a confirmation email after sending, please check the "
+"email address you entered and your spam folder."
+msgstr "送信後に確認メールが届かない場合は、メールアドレスの入力間違いや迷惑メールフォルダをご確認ください。"
+
+msgid ""
+"If you do not receive the confirmation email, please check the email address"
+" you entered and your spam folder."
+msgstr "確認メールが届かない場合は、メールアドレスの入力間違いや迷惑メールフォルダをご確認ください。"
+
+msgid ""
+"If you have a question, consultation, or request, please contact us using "
+"the form below."
+msgstr "ご質問、ご相談、ご依頼などがございましたら、以下のフォームよりお問い合わせください。"
+
+msgid "Inquiry details"
+msgstr "お問い合わせ内容"
+
+msgid "Inquiry type"
+msgstr "お問い合わせ種別"
+
+msgid "Insert"
+msgstr "挿入"
+
+msgid "Insert here"
+msgstr "ここに挿入"
+
+msgid "Label / heading"
+msgstr "ラベル・見出し"
+
+msgid "Label position"
+msgstr "ラベル位置"
+
+msgid "Last name"
+msgstr "姓"
+
+msgid "Last name (Kana)"
+msgstr "姓（フリガナ）"
+
+msgid "Layout parts"
+msgstr "レイアウト部品"
+
+msgid "Left of field"
+msgstr "左に表示"
+
+msgid "Mail"
+msgstr "メール設定"
+
+msgid "Mail Settings"
+msgstr "メール設定"
+
+msgid "Mail defaults"
+msgstr "メール初期設定"
+
+msgid "Mail format"
+msgstr "メール形式"
+
+msgid "Message"
+msgstr "お問い合わせ内容"
+
+msgid "Mobile phone"
+msgstr "携帯電話番号"
+
+msgid "Move to Trash"
+msgstr "ゴミ箱へ移動"
+
+msgid "Multiple addresses can be separated by commas."
+msgstr "複数のメールアドレスはカンマ区切りで指定できます。"
+
+msgid "Neutral"
+msgstr "どちらともいえない"
+
+msgid "New Form"
+msgstr "新規フォーム"
+
+msgid "New field"
+msgstr "新しいフィールド"
+
+msgid "New row"
+msgstr "新しい行"
+
+msgid "No forms found in Trash."
+msgstr "ゴミ箱にフォームはありません。"
+
+msgid "No forms found."
+msgstr "フォームが見つかりません。"
+
+#, python-format
+msgid ""
+"No mail will be sent to the live recipients. Administrator and automatic-"
+"reply test mail will be sent only to %s."
+msgstr "本番の送信先にはメールを送りません。管理者通知と自動返信のテストメールは %s にのみ送信されます。"
+
+msgid "None"
+msgstr "なし"
+
+msgid "Not accepted"
+msgstr "未同意"
+
+msgid "Notes"
+msgstr "備考"
+
+msgid "Number"
+msgstr "数値"
+
+msgid "Number of participants"
+msgstr "参加人数"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Open"
+msgstr "開く"
+
+msgid "Open dedicated page"
+msgstr "専用ページを開く"
+
+msgid "Open form page"
+msgstr "フォームページを開く"
+
+msgid "Options that allow multiple selections."
+msgstr "複数の選択肢を選べる項目です。"
+
+msgid "Options that allow one selection."
+msgstr "複数の選択肢から1つを選ぶ項目です。"
+
+msgid "Other"
+msgstr "その他"
+
+msgid "Overall satisfaction"
+msgstr "総合満足度"
+
+msgid "Page content"
+msgstr "ページ本文"
+
+msgid "Permalink"
+msgstr "パーマリンク"
+
+msgid "Placeholder"
+msgstr "プレースホルダー"
+
+msgid "Plain text"
+msgstr "テキスト"
+
+msgid "Please confirm your entries"
+msgstr "入力内容をご確認ください"
+
+msgid "Please enter a valid URL."
+msgstr "正しいURLを入力してください。"
+
+msgid "Please enter a valid email address."
+msgstr "正しいメールアドレスを入力してください。"
+
+msgid "Please enter a valid number."
+msgstr "正しい数値を入力してください。"
+
+msgid ""
+"Please enter the required information below to apply for a service or "
+"consultation."
+msgstr "サービスまたはご相談のお申し込みに必要な情報をご入力ください。"
+
+msgid "Please enter the required information below to register."
+msgstr "お申し込みに必要な情報をご入力ください。"
+
+msgid "Please enter the required information below to request materials."
+msgstr "資料請求に必要な情報をご入力ください。"
+
+msgid "Please review the highlighted fields."
+msgstr "入力内容に誤りがあります。該当項目をご確認ください。"
+
+msgid ""
+"Please review the information below. If everything is correct, click the "
+"Send button."
+msgstr "以下の内容をご確認ください。よろしければ「送信する」ボタンを押してください。"
+
+msgid "Please select"
+msgstr "選択してください"
+
+msgid "Please use the form below to contact us."
+msgstr "お問い合わせは下記フォームよりお願いいたします。"
+
+msgid "Postal code"
+msgstr "郵便番号"
+
+msgid "Prefecture / State"
+msgstr "都道府県"
+
+msgid "Preferred contact method"
+msgstr "希望する連絡方法"
+
+msgid "Properties"
+msgstr "プロパティ"
+
+msgid "Question"
+msgstr "ご質問"
+
+msgid "Radio buttons"
+msgstr "ラジオボタン"
+
+msgid "Redirect URL"
+msgstr "移動先URL"
+
+msgid "Redirect to a URL"
+msgstr "指定URLへ移動"
+
+msgid "Remove"
+msgstr "削除"
+
+msgid "Remove this field from every form before deleting it."
+msgstr "使用しているすべてのフォームから外してから削除してください。"
+
+msgid "Remove this item"
+msgstr "この項目を削除"
+
+msgid "Remove this item?"
+msgstr "この項目を削除しますか？"
+
+msgid "Replace the current form with this template?"
+msgstr "現在のフォーム内容をこのテンプレートで置き換えますか？"
+
+msgid "Reply-To email"
+msgstr "返信先メールアドレス"
+
+msgid "Reply-To field"
+msgstr "返信先に使うメール項目"
+
+msgid "Requested material"
+msgstr "希望資料"
+
+msgid "Requested service"
+msgstr "希望サービス"
+
+msgid "Required"
+msgstr "必須"
+
+msgid "Row break"
+msgstr "改行"
+
+msgid ""
+"Row layout buttons set widths automatically. Change this only when you need "
+"a custom ratio."
+msgstr "行レイアウトのボタンで幅は自動設定されます。比率を個別調整したい場合のみ変更してください。"
+
+msgid "Satisfied"
+msgstr "満足"
+
+msgid "Save Field"
+msgstr "フィールドを保存"
+
+msgid "Search Forms"
+msgstr "フォームを検索"
+
+msgid "Search fields"
+msgstr "フィールドを検索"
+
+msgid "Select"
+msgstr "セレクト"
+
+msgid "Select a reusable field"
+msgstr "再利用するフィールドを選択"
+
+msgid "Select an email field"
+msgstr "メール項目を選択"
+
+msgid "Select an item in the layout to edit its properties."
+msgstr "レイアウト内の項目を選択すると、ここで設定を変更できます。"
+
+msgid ""
+"Select fields like files in Explorer or Finder. Drag to place them, or "
+"double-click to add one field."
+msgstr "エクスプローラーやFinderでファイルを選ぶようにフィールドを選択できます。ドラッグで配置し、ダブルクリックで1項目だけ追加できます。"
+
+msgid "Send"
+msgstr "送信する"
+
+msgid "Send administrator notification"
+msgstr "管理者宛メールを送信する"
+
+msgid "Send an automatic reply"
+msgstr "送信者へ自動返信する"
+
+msgid "Send button"
+msgstr "送信ボタン"
+
+msgid "Send button label"
+msgstr "送信ボタンの表示名"
+
+msgid "Send to email field"
+msgstr "送信先に使うメール項目"
+
+msgid "Service application"
+msgstr "サービス申込み"
+
+msgid "Set the default administrator and sender addresses."
+msgstr "管理者通知先や送信元の初期値を設定します。"
+
+msgid "Shortcode"
+msgstr "ショートコード"
+
+msgid "Show a confirmation screen before sending"
+msgstr "送信前に確認画面を表示する"
+
+msgid "Show the Thanks screen"
+msgstr "Thanks画面を表示"
+
+msgid "Site URL"
+msgstr "サイトURL"
+
+msgid "Site name"
+msgstr "サイト名"
+
+msgid "Slug"
+msgstr "スラッグ"
+
+msgid "Standard contact form"
+msgstr "標準お問い合わせフォーム"
+
+msgid "Standard fields"
+msgstr "標準フィールド"
+
+msgid "Start blank or choose a template."
+msgstr "空のフォームまたはテンプレートから作成します。"
+
+msgid "Start from a template"
+msgstr "テンプレートから作成"
+
+msgid "Start with only the standard email field."
+msgstr "標準メールアドレスだけの状態から作成します。"
+
+msgid "Street address"
+msgstr "番地"
+
+msgid "Subject"
+msgstr "件名"
+
+msgid "Survey"
+msgstr "アンケート"
+
+msgid "Telephone"
+msgstr "電話番号"
+
+msgid "Test send mode"
+msgstr "テスト送信モード"
+
+msgid "Text"
+msgstr "1行テキスト"
+
+msgid "Text block"
+msgstr "文章ブロック"
+
+msgid "Textarea"
+msgstr "複数行テキスト"
+
+msgid "Thank you"
+msgstr "送信ありがとうございました"
+
+msgid "Thank you for contacting us"
+msgstr "お問い合わせありがとうございました"
+
+#, python-brace-format
+msgid ""
+"Thank you for contacting us.\n"
+"We received the following information.\n"
+"\n"
+"{All entered fields|all_fields}\n"
+"\n"
+"We will review your message and respond in due course.\n"
+"\n"
+"{Site name|site_name}\n"
+"{Site URL|site_url}"
+msgstr ""
+"お問い合わせいただきありがとうございます。\n"
+"以下の内容で受け付けました。\n"
+"\n"
+"{入力内容すべて|all_fields}\n"
+"\n"
+"内容を確認のうえ、順次ご返信いたします。\n"
+"\n"
+"{サイト名|site_name}\n"
+"{サイトURL|site_url}"
+
+#, python-brace-format
+msgid ""
+"Thank you for contacting us.\n"
+"We received the following information.\n"
+"\n"
+"{all_fields}\n"
+"\n"
+"We will review your message and respond in due course.\n"
+"\n"
+"{site_name}\n"
+"{site_url}"
+msgstr ""
+"お問い合わせありがとうございます。\n"
+"以下の内容で受け付けました。\n"
+"\n"
+"{all_fields}\n"
+"\n"
+"内容を確認のうえ、順次ご返信いたします。\n"
+"\n"
+"{site_name}\n"
+"{site_url}"
+
+msgid "Thank you for taking the time to complete this survey."
+msgstr "アンケートにご協力いただきありがとうございます。"
+
+#, python-brace-format
+msgid ""
+"Thank you.\n"
+"\n"
+"{all_fields}"
+msgstr ""
+"お問い合わせありがとうございます。\n"
+"\n"
+"{all_fields}"
+
+msgid "Thanks"
+msgstr "Thanks"
+
+msgid "Thanks heading"
+msgstr "Thanks画面の見出し"
+
+msgid "Thanks message"
+msgstr "Thanks画面の本文"
+
+msgid "Thanks screen"
+msgstr "Thanks画面"
+
+msgid ""
+"The WordPress editor above is the page content. The form is appended below "
+"it. The same form can also be used by shortcode."
+msgstr "上のWordPressエディターが専用ページの本文になります。フォームはその下に表示され、同じフォームをショートコードでも利用できます。"
+
+msgid "The confirmation data is no longer valid. Please enter the form again."
+msgstr "確認データが無効です。もう一度入力してください。"
+
+msgid ""
+"The editor above becomes the introduction of the dedicated page. The form is"
+" appended below it. The shortcode remains available at the same time."
+msgstr "上のエディター内容が専用ページの本文になり、その下にフォームが表示されます。専用ページを使っていてもショートコードは同時に利用できます。"
+
+msgid "The field could not be found."
+msgstr "フィールドが見つかりません。"
+
+msgid "The form could not be duplicated."
+msgstr "フォームを複製できませんでした。"
+
+msgid "The form could not be found."
+msgstr "フォームが見つかりませんでした。"
+
+msgid ""
+"The form is displayed automatically below this page content. The same form "
+"can also be used by shortcode."
+msgstr "このページ本文の下にフォームを自動表示します。同じフォームをショートコードでも使用できます。"
+
+msgid ""
+"The form page uses a root-level URL such as /contact/ without an extra "
+"directory."
+msgstr "フォームページは /contact/ のように余計な階層を挟まないURLを使用します。"
+
+msgid "The information you enter will be used to respond to your inquiry."
+msgstr "ご入力いただいた情報は、お問い合わせへの対応のために使用します。"
+
+msgid "The message could not be sent. Please try again later."
+msgstr "メールを送信できませんでした。時間をおいてもう一度お試しください。"
+
+msgid ""
+"The page slug can be edited with the normal WordPress permalink controls, "
+"and the featured image can be set in the normal editor sidebar."
+msgstr "スラッグはWordPress標準のパーマリンク操作で編集でき、アイキャッチ画像も通常の編集画面から設定できます。"
+
+msgid "The request could not be completed. Please try again."
+msgstr "処理を完了できませんでした。もう一度お試しください。"
+
+msgid ""
+"The same form can be used on its dedicated page and by shortcode at the same"
+" time."
+msgstr "同じフォームを専用ページとショートコードの両方で同時に利用できます。"
+
+msgid "The same form can be used on its form page and by shortcode at the same time."
+msgstr "同じフォームをフォームページとショートコードの両方で利用できます。"
+
+msgid "The security check failed. Please reload the page and try again."
+msgstr "セキュリティ確認に失敗しました。ページを再読み込みしてもう一度お試しください。"
+
+msgid "The submission could not be accepted."
+msgstr "送信を受け付けられませんでした。"
+
+msgid ""
+"The title, slug, featured image, publication status, and revisions use the "
+"normal WordPress controls."
+msgstr "タイトル、スラッグ、アイキャッチ、公開状態、リビジョンはWordPress標準の機能を使用します。"
+
+msgid ""
+"These values are used as the initial mail settings when a new form or "
+"template is created. Each form can still be changed individually."
+msgstr "新しいフォームやテンプレートを作成するときのメール設定の初期値として使用します。各フォームで個別に変更できます。"
+
+msgid "This field is required."
+msgstr "この項目は必須です。"
+
+msgid "To"
+msgstr "送信先"
+
+msgid "Type"
+msgstr "種類"
+
+msgid "URL"
+msgstr "URL"
+
+msgid "Unused"
+msgstr "未使用"
+
+msgid "Usage"
+msgstr "使用状況"
+
+msgid "Use"
+msgstr "利用方法"
+
+msgid "Use template"
+msgstr "このテンプレートを使う"
+
+msgid "Used by select, radio button, and checkbox fields."
+msgstr "セレクト、ラジオボタン、チェックボックスで使用します。"
+
+#, python-format
+msgid "Used in %d forms"
+msgstr "使用中：%dフォーム"
+
+#, python-format
+msgid "Used in %d forms. Existing forms keep their own display settings."
+msgstr "%d個のフォームで使用中です。既存フォームの表示設定はそのまま保持されます。"
+
+msgid "Very satisfied"
+msgstr "とても満足"
+
+msgid "View"
+msgstr "表示"
+
+msgid "View Form Page"
+msgstr "専用ページを表示"
+
+msgid "We have received your inquiry."
+msgstr "お問い合わせを受け付けました。"
+
+msgid "We received your inquiry"
+msgstr "お問い合わせを受け付けました"
+
+msgid "We received your message"
+msgstr "お問い合わせを受け付けました"
+
+msgid "We will review your message and respond in due course."
+msgstr "内容を確認のうえ、順次ご返信いたします。"
+
+msgid "Width"
+msgstr "幅"
+
+msgid "Width (advanced)"
+msgstr "幅（詳細設定）"
+
+msgid "You are not allowed to access this page."
+msgstr "このページへアクセスする権限がありません。"
+
+msgid "You are not allowed to change mail settings."
+msgstr "メール設定を変更する権限がありません。"
+
+msgid "You are not allowed to delete fields."
+msgstr "フィールドを削除する権限がありません。"
+
+msgid "You are not allowed to duplicate this form."
+msgstr "このフォームを複製する権限がありません。"
+
+msgid "You are not allowed to edit fields."
+msgstr "フィールドを編集する権限がありません。"
+
+msgid "Your message has been sent."
+msgstr "送信が完了しました。"
+
+msgid "Your submission has been received."
+msgstr "送信を受け付けました。"
+
+#, python-brace-format
+msgid "[Inquiry] {Form name|form_title}"
+msgstr "【お問い合わせ】{フォーム名|form_title}"
+
+#, python-brace-format
+msgid "[Inquiry] {form_title}"
+msgstr "【お問い合わせ】{form_title}"
+
+msgid "[TEST] "
+msgstr "[テスト] "
+
+#, python-brace-format
+msgid "[{Site name|site_name}] We received your message"
+msgstr "【{サイト名|site_name}】お問い合わせを受け付けました"
+
+#, python-brace-format
+msgid ""
+"{Full name|full_name},\n"
+"\n"
+"Thank you for contacting us.\n"
+"We received your inquiry with the following information.\n"
+"\n"
+"Full name: {Full name|full_name}\n"
+"Email: {Email|email}\n"
+"Telephone: {Telephone|phone}\n"
+"Inquiry type: {Inquiry type|inquiry_type}\n"
+"\n"
+"Inquiry details:\n"
+"{Inquiry details|message}\n"
+"\n"
+"We will review your message and respond in due course.\n"
+"\n"
+"{Site name|site_name}\n"
+"{Site URL|site_url}"
+msgstr ""
+"{氏名|full_name} 様\n"
+"\n"
+"お問い合わせありがとうございます。\n"
+"以下の内容で受け付けました。\n"
+"\n"
+"氏名：{氏名|full_name}\n"
+"メールアドレス：{メールアドレス|email}\n"
+"電話番号：{電話番号|phone}\n"
+"お問い合わせ種別：{お問い合わせ種別|inquiry_type}\n"
+"\n"
+"お問い合わせ内容：\n"
+"{お問い合わせ内容|message}\n"
+"\n"
+"内容を確認のうえ、順次ご返信いたします。\n"
+"\n"
+"{サイト名|site_name}\n"
+"{サイトURL|site_url}"
+
+#, python-brace-format
+msgid ""
+"{Full name|full_name},\n"
+"\n"
+"Thank you for contacting us.\n"
+"We received your inquiry with the following information.\n"
+"\n"
+"{All entered fields|all_fields}\n"
+"\n"
+"We will review your message and respond in due course.\n"
+"\n"
+"{Site name|site_name}\n"
+"{Site URL|site_url}"
+msgstr ""
+"{氏名|full_name} 様\n"
+"\n"
+"お問い合わせいただきありがとうございます。\n"
+"以下の内容でお問い合わせを受け付けました。\n"
+"\n"
+"{入力内容すべて|all_fields}\n"
+"\n"
+"内容を確認のうえ、順次ご返信いたします。\n"
+"\n"
+"{サイト名|site_name}\n"
+"{サイトURL|site_url}"
+
+msgid "Create and manage forms from this dashboard."
+msgstr "このダッシュボードからフォームの作成と管理を行えます。"
+
+msgid "Form management"
+msgstr "フォーム管理"
+
+msgid "Back to forms"
+msgstr "フォームに戻る"
+
+msgid "Return to the active form cards."
+msgstr "使用中のフォームカードに戻ります。"
+
+#, python-format
+msgid "Trash (%d)"
+msgstr "ゴミ箱（%d）"
+
+msgid "Restore forms or delete them permanently."
+msgstr "フォームの復元や完全削除を行います。"
+
+msgid "Trash"
+msgstr "ゴミ箱"
+
+msgid "Drag cards to arrange them in the order you prefer."
+msgstr "カードをドラッグして好きな順番に並べ替えられます。"
+
+msgid "Trash is empty."
+msgstr "ゴミ箱は空です。"
+
+msgid "No forms yet."
+msgstr "フォームはまだありません。"
+
+msgid "Create your first form from Form management above."
+msgstr "上のフォーム管理から最初のフォームを作成してください。"
+
+msgid "Drag to reorder"
+msgstr "ドラッグして並べ替え"
+
+msgid "This form is in the Trash."
+msgstr "このフォームはゴミ箱にあります。"
+
+msgid "Restore"
+msgstr "復元"
+
+msgid "Delete permanently"
+msgstr "完全に削除"
+
+msgid "You are not allowed to reorder forms."
+msgstr "フォームを並べ替える権限がありません。"
+
+msgid "You are not allowed to move this form to the Trash."
+msgstr "このフォームをゴミ箱へ移動する権限がありません。"
+
+msgid "The form could not be moved to the Trash."
+msgstr "フォームをゴミ箱へ移動できませんでした。"
+
+msgid "You are not allowed to restore this form."
+msgstr "このフォームを復元する権限がありません。"
+
+msgid "You are not allowed to delete this form."
+msgstr "このフォームを削除する権限がありません。"
+
+msgid "Move this form to the Trash?"
+msgstr "このフォームをゴミ箱へ移動しますか？"
+
+msgid "Delete this form permanently? This cannot be undone."
+msgstr "このフォームを完全に削除しますか？ この操作は元に戻せません。"
+
+msgid "The form order could not be saved."
+msgstr "フォームの並び順を保存できませんでした。"
+
+msgid "Place vertically"
+msgstr "縦に配置"
+
+msgid "Place horizontally"
+msgstr "横に配置"
+
+msgid "Drag to place this field. Double-click to add it quickly."
+msgstr "ドラッグして配置できます。ダブルクリックするとすぐに追加できます。"
+
+msgid "0 selected"
+msgstr "0件選択中"
+
+msgid "Restore selected"
+msgstr "選択したフォームを復元"
+
+msgid "Delete selected permanently"
+msgstr "選択したフォームを完全に削除"
+
+msgid "Clear selection"
+msgstr "選択解除"
+
+msgid "Empty Trash"
+msgstr "ゴミ箱を空にする"
+
+msgid "Permanently delete every form currently in the Trash."
+msgstr "ゴミ箱内のすべてのフォームを完全に削除します。"
+
+msgid "Really delete permanently?"
+msgstr "本当に完全に削除しますか？"
+
+msgid "This action cannot be undone. Deleted forms cannot be restored."
+msgstr "この操作は取り消せません。削除したフォームは復元できません。"
+
+msgid "...You really will not regret this, right?"
+msgstr "……本当に後悔しませんね？"
+
+msgid "No forms could be restored."
+msgstr "復元できるフォームがありませんでした。"
+
+msgid "No forms could be deleted."
+msgstr "完全に削除できるフォームがありませんでした。"
+
+#, python-format
+msgid "%d selected"
+msgstr "%d件選択中"
+
+msgid "This form will be permanently deleted."
+msgstr "このフォームを完全に削除します。"
+
+#, python-format
+msgid "%d selected forms will be permanently deleted."
+msgstr "選択した%d件のフォームを完全に削除します。"
+
+#, python-format
+msgid "All %d forms in the Trash will be permanently deleted."
+msgstr "ゴミ箱内の%d件すべてのフォームを完全に削除します。"
+
+msgid "The requested Trash operation could not be completed."
+msgstr "ゴミ箱の操作を完了できませんでした。"
+
+msgid "Someone has regretted this before. Well, it was the developer."
+msgstr "過去に後悔した人がいますよ。まぁ開発者なんですけど。"
+
+msgid "The developer has learned the meaning of “permanent” the hard way before."
+msgstr "開発者は以前、「完全」の意味を身をもって学びました。"
+
+msgid ""
+"If you change your mind after this, the form will not be able to come back "
+"with you."
+msgstr "このあと気が変わっても、フォームは一緒には戻ってきません。"
+
+msgid "The Trash can still save it. The next click cannot."
+msgstr "ゴミ箱ならまだ救えます。次のクリックからは救えません。"
+
+msgid "Create, edit, and manage forms."
+msgstr "フォームの作成・編集・管理を行います。"
+
+msgid "Navigation"
+msgstr "ナビゲーション"
+
+msgid "Default size"
+msgstr "デフォルトサイズ"
+
+msgid "Height"
+msgstr "高さ"
+
+msgid "Grid units. Leave blank or 0 to use the recommended size for the field type."
+msgstr "グリッド単位です。空欄または0の場合は、フィールドタイプの推奨サイズを使用します。"
+
+msgid "Minimum size"
+msgstr "最小サイズ"
+
+msgid "Form actions"
+msgstr "フォーム操作"
+
+msgid "Parts cannot overlap. The previous position has been restored."
+msgstr "パーツ同士は重ねられません。元の位置に戻しました。"
+
+msgid "The display width is narrower than the layout width, so the design may break."
+msgstr "レイアウト幅より表示幅が狭いため、デザインが崩れるかもしれません。"
+
+msgid "Copied."
+msgstr "コピーしました。"
+
+msgid "There is not enough free space at that position."
+msgstr "その位置には十分な空きがありません。"
+
+msgid "Telephone (3 boxes)"
+msgstr "電話番号（3分割）"
+
+msgid "Postal code (2 boxes)"
+msgstr "郵便番号（2分割）"
+
+msgid "Address (split)"
+msgstr "住所（分割）"
+
+msgid "The form builder is designed for use on a PC."
+msgstr "フォームビルダーはPCでの使用を前提としています。"
+
+msgid "Editing on smartphones and tablets is not supported."
+msgstr "スマートフォン・タブレットでの編集には対応していません。"
+
+msgid "Field templates"
+msgstr "フィールドテンプレート"
+
+msgid "Drag parts freely. They snap to the nearest grid when you release them."
+msgstr "パーツは自由にドラッグできます。離したときに最も近いグリッドへ吸着します。"
+
+msgid "grid"
+msgstr "グリッド"
+
+msgid "Layout tools"
+msgstr "レイアウト操作"
+
+msgid "Undo"
+msgstr "元に戻す"
+
+msgid "Redo"
+msgstr "やり直す"
+
+msgid "Align left"
+msgstr "左揃え"
+
+msgid "Align right"
+msgstr "右揃え"
+
+msgid "Align top"
+msgstr "上揃え"
+
+msgid "Align bottom"
+msgstr "下揃え"
+
+msgid "Same width"
+msgstr "同じ幅"
+
+msgid "Same height"
+msgstr "同じ高さ"
+
+msgid "Distribute horizontally"
+msgstr "横方向に等間隔"
+
+msgid "Distribute vertically"
+msgstr "縦方向に等間隔"
+
+msgid "Recommended maximum width"
+msgstr "推奨最大幅"
+
+msgid ""
+"The maximum width can change depending on the theme and the area where the "
+"form is displayed. Contact X Form adjusts the layout automatically to some "
+"extent, but the result may differ from the intended design. Always check the"
+" published form on a PC, tablet, and smartphone."
+msgstr ""
+"最大幅は、使用しているテーマや表示領域によって変わることがあります。Contact X "
+"Form側で表示幅に応じてある程度自動調整されますが、意図しないデザインになる場合があります。公開前に、PC・タブレット・スマートフォンで必ず表示をご確認ください。"
+
+msgid "Select a part in the layout to edit its properties."
+msgstr "レイアウト上のパーツを選択すると、プロパティを編集できます。"
+
+msgid "Show label"
+msgstr "ラベルを表示"
+
+msgid "Position / size"
+msgstr "位置・サイズ"
+
+msgid "Tab order"
+msgstr "Tab順"
+
+msgid "Automatic"
+msgstr "自動"
+
+msgid "Label"
+msgstr "ラベル"
+
+msgid "Adds an independent label or short text."
+msgstr "独立したラベルや短い文字列を追加します。"
+
+msgid "Spacer"
+msgstr "スペーサー"
+
+msgid "Adds adjustable empty space."
+msgstr "サイズを調整できる空白を追加します。"
+
+msgid "Minimum width"
+msgstr "最小幅"
+
+msgid "Minimum height"
+msgstr "最小高さ"
+
+msgid "Address"
+msgstr "住所"
+
