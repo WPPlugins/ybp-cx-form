@@ -8,6 +8,188 @@
 		return instance ? (instance.getAttribute('data-instance-id') || '') : '';
 	}
 
+
+	var observedForms = new WeakMap();
+	var verifying = new WeakSet();
+	var verified = new WeakSet();
+	var nativeSubmitting = new WeakSet();
+	var providerScripts = new Map();
+
+	function prepareSignal(form) {
+		if (!form || observedForms.has(form) || !form.elements.ybpcxf_elapsed_ms) {
+			return;
+		}
+		observedForms.set(form, window.performance && typeof window.performance.now === 'function' ? window.performance.now() : null);
+		if (!window.crypto || !window.crypto.getRandomValues) {
+			return;
+		}
+		var alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+		var bytes = new Uint8Array(16);
+		for (var attempt = 0; attempt < 8; attempt++) {
+			window.crypto.getRandomValues(bytes);
+			var key = alphabet[bytes[0] % 26];
+			for (var i = 1; i < bytes.length; i++) {
+				key += alphabet[bytes[i] % 36];
+			}
+			var name = 'ybpcxf_field[' + key + ']';
+			if (form.elements.namedItem(name) || form.elements.namedItem(name + '[]')) {
+				continue;
+			}
+			var field = document.createElement('input');
+			field.name = name;
+			field.type = 'text';
+			field.hidden = true;
+			field.tabIndex = -1;
+			field.autocomplete = 'off';
+			field.setAttribute('aria-hidden', 'true');
+			field.setAttribute('data-ybpcxf-decoy', '');
+			form.appendChild(field);
+			return;
+		}
+	}
+
+	function historyHtml(node) {
+		var copy = node.cloneNode(true);
+		copy.querySelectorAll('[data-ybpcxf-decoy]').forEach(function (field) { field.remove(); });
+		return copy.innerHTML;
+	}
+
+	function loadProvider(provider, key) {
+		var url = provider === 'turnstile'
+			? 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+			: 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(key);
+		if (!providerScripts.has(url)) {
+			providerScripts.set(url, new Promise(function (resolve, reject) {
+				var script = document.createElement('script');
+				script.src = url;
+				script.async = true;
+				var timer = window.setTimeout(fail, 12000);
+				function fail() {
+					window.clearTimeout(timer);
+					providerScripts.delete(url);
+					script.remove();
+					reject(new Error('Verification could not load'));
+				}
+				script.onerror = fail;
+				script.onload = function () {
+					window.clearTimeout(timer);
+					resolve();
+				};
+				document.head.appendChild(script);
+			}));
+		}
+		return providerScripts.get(url);
+	}
+
+	function providerToken(container) {
+		var provider = container.dataset.ybpcxfCaptcha;
+		var key = container.dataset.sitekey;
+		if (!key) {
+			return Promise.reject(new Error('Verification is not configured'));
+		}
+		return loadProvider(provider, key).then(function () {
+			return new Promise(function (resolve, reject) {
+				var widget;
+				var timeout = window.setTimeout(failed, 120000);
+				function finish(callback, value) {
+					window.clearTimeout(timeout);
+					if (widget !== undefined) {
+						window.turnstile.remove(widget);
+						widget = undefined;
+					}
+					callback(value);
+				}
+				function failed() {
+					finish(reject, new Error('Verification failed'));
+				}
+				try {
+					if (provider === 'recaptcha') {
+						window.grecaptcha.ready(function () {
+							window.grecaptcha.execute(key, { action: 'ybpcxf_send' }).then(function (token) {
+								finish(resolve, token);
+							}, failed);
+						});
+						return;
+					}
+					widget = window.turnstile.render(container, {
+						sitekey: key,
+						action: 'ybpcxf_send',
+						execution: 'execute',
+						appearance: 'interaction-only',
+						'response-field': false,
+						callback: function (token) { finish(resolve, token); },
+						'error-callback': failed,
+						'expired-callback': failed
+					});
+					window.turnstile.execute(widget);
+				} catch (error) {
+					failed();
+				}
+			});
+		});
+	}
+
+	function hideVerificationNotice(container) {
+		container.querySelectorAll('[data-ybpcxf-verification-message]').forEach(function (item) { item.hidden = true; });
+	}
+
+	function verifyBeforeSubmit(event, form) {
+		var container = form.querySelector('[data-ybpcxf-captcha]');
+		var button = event.submitter || null;
+		if (!container || (button && button.value === 'edit')) {
+			return false;
+		}
+		if (verified.has(form)) {
+			verified.delete(form);
+			return false;
+		}
+		event.preventDefault();
+		if (verifying.has(form)) {
+			return true;
+		}
+		verifying.add(form);
+		var message = form.querySelector('[data-ybpcxf-verification-message]');
+		if (message) {
+			message.hidden = true;
+		}
+		if (button) {
+			button.disabled = true;
+		}
+		providerToken(container).then(function (token) {
+			if (!document.contains(form)) {
+				return;
+			}
+			form.elements.ybpcxf_captcha_token.value = token;
+			if (button) {
+				button.disabled = false;
+			}
+			verified.add(form);
+			if (typeof form.requestSubmit === 'function') {
+				button ? form.requestSubmit(button) : form.requestSubmit();
+			} else {
+				if (button && button.name) {
+					var action = document.createElement('input');
+					action.type = 'hidden';
+					action.name = button.name;
+					action.value = button.value;
+					form.appendChild(action);
+				}
+				window.HTMLFormElement.prototype.submit.call(form);
+			}
+		}).catch(function () {
+			if (message) {
+				message.textContent = config.errorMessage || 'Verification failed.';
+				message.hidden = false;
+			}
+		}).finally(function () {
+			verified.delete(form);
+			verifying.delete(form);
+			if (button && document.contains(form) && !form.closest('.ybpcxf-is-processing')) {
+				button.disabled = false;
+			}
+		});
+		return true;
+	}
 	function getStageNode(instance) {
 		return instance ? instance.querySelector('.ybpcxf-stage') : null;
 	}
@@ -33,7 +215,7 @@
 			return values;
 		}
 		instance.querySelectorAll('input, textarea, select').forEach(function (control) {
-			if (!control.name || control.name.indexOf('ybpcxf_field[') !== 0) {
+			if (control.hasAttribute('data-ybpcxf-decoy') || !control.name || control.name.indexOf('ybpcxf_field[') !== 0) {
 				return;
 			}
 			if ((control.type === 'checkbox' || control.type === 'radio') && !control.checked) {
@@ -127,7 +309,7 @@
 		var payload = makeHistoryPayload(
 			instance,
 			'input',
-			stageNode.innerHTML,
+			historyHtml(stageNode),
 			collectFieldValues(instance),
 			window.pageYOffset
 		);
@@ -190,6 +372,8 @@
 			return;
 		}
 		stageNode.innerHTML = html || '';
+		prepareSignal(stageNode.querySelector('.ybpcxf-form'));
+		hideVerificationNotice(stageNode);
 		instance.setAttribute('data-stage', stage);
 		toggleDedicatedIntro(instance, stage);
 		if (stage === 'input') {
@@ -231,7 +415,7 @@
 		}
 		var id = getInstanceId(instance);
 		instances[id] = instances[id] || {};
-		instances[id].inputHtml = stageNode.innerHTML;
+		instances[id].inputHtml = historyHtml(stageNode);
 		instances[id].inputValues = collectFieldValues(instance);
 		instances[id].inputScrollY = window.pageYOffset;
 		saveInputHistory(instance);
@@ -263,6 +447,7 @@
 			rememberCurrentInput(instance);
 		}
 
+		if (instance.classList.contains('ybpcxf-is-processing')) { return true; }
 		var formData = new window.FormData(form);
 		if (submitter && submitter.name) {
 			formData.set(submitter.name, submitter.value);
@@ -347,24 +532,65 @@
 			return;
 		}
 		instance.setAttribute('data-ybpcxf-ready', '1');
+		prepareSignal(instance.querySelector('.ybpcxf-form'));
+		hideVerificationNotice(instance);
+		if (getStage(instance) === 'input' && !instance.querySelector('.ybpcxf-notice-error')) { renewSubmissionToken(instance); }
 		var id = getInstanceId(instance);
 		var stageNode = getStageNode(instance);
 		instances[id] = {
-			inputHtml: getStage(instance) === 'input' && stageNode ? stageNode.innerHTML : '',
+			inputHtml: getStage(instance) === 'input' && stageNode ? historyHtml(stageNode) : '',
 			inputValues: getStage(instance) === 'input' ? collectFieldValues(instance) : [],
 			inputScrollY: window.pageYOffset
 		};
 		toggleDedicatedIntro(instance, getStage(instance));
 	}
 
+	function lockNativeSubmit(form, button) {
+		nativeSubmitting.add(form);
+		if (!button || !button.name) {
+			return;
+		}
+		var action = document.createElement('input');
+		action.type = 'hidden';
+		action.name = button.name;
+		action.value = button.value;
+		action.setAttribute('data-ybpcxf-native-action', '');
+		form.appendChild(action);
+		button.disabled = true;
+		button.setAttribute('data-ybpcxf-native-button', '');
+	}
+
+	window.addEventListener('pageshow', function (event) {
+		if (!event.persisted) {
+			return;
+		}
+		document.querySelectorAll('.ybpcxf-form').forEach(function (form) {
+			nativeSubmitting.delete(form);
+			form.querySelectorAll('[data-ybpcxf-native-button]').forEach(function (button) {
+				button.disabled = false;
+				button.removeAttribute('data-ybpcxf-native-button');
+			});
+			form.querySelectorAll('[data-ybpcxf-native-action]').forEach(function (field) { field.remove(); });
+		});
+	});
+
 	document.addEventListener('submit', function (event) {
 		var form = event.target.closest ? event.target.closest('.ybpcxf-form') : null;
 		if (!form) {
 			return;
 		}
+		if (event.defaultPrevented) { return; }
+		if (nativeSubmitting.has(form) || form.closest('.ybpcxf-is-processing')) { event.preventDefault(); return; }
+		prepareSignal(form);
+		if (form.elements.ybpcxf_elapsed_ms && typeof observedForms.get(form) === 'number') {
+			form.elements.ybpcxf_elapsed_ms.value = String(Math.floor(window.performance.now() - observedForms.get(form)));
+		}
+		if (verifyBeforeSubmit(event, form)) { return; }
 		var handled = requestStage(form, event.submitter || null);
 		if (handled) {
 			event.preventDefault();
+		} else {
+			lockNativeSubmit(form, event.submitter || null);
 		}
 	});
 

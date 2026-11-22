@@ -144,6 +144,8 @@ class YBPCXF_Form {
 		return array(
 			'dedicated_page'         => 1,
 			'confirmation_enabled'   => 1,
+			'spam_standard_enabled'  => 1,
+			'spam_rules'             => array(),
 			'confirm_title'          => __( 'Please confirm your entries', 'ybp-cx-form' ),
 			'confirm_html'           => '<section class="ybpcxf-confirmation"><h2>' . esc_html__( 'Please confirm your entries', 'ybp-cx-form' ) . '</h2><p>' . esc_html__( 'Please review the information below. If everything is correct, click the Send button.', 'ybp-cx-form' ) . '</p><div class="ybpcxf-confirmation-fields">{confirmation_fields}</div><div class="ybpcxf-actions ybpcxf-confirmation-actions">{back_button}{send_button}</div></section>',
 			'confirm_button'         => __( 'Send', 'ybp-cx-form' ),
@@ -208,7 +210,8 @@ class YBPCXF_Form {
 			$this->settings['autoreply_to_field'] = 'email';
 		}
 
-		return apply_filters( 'ybpcxf_form_settings', $this->settings, $this->id );
+		$this->settings = apply_filters( 'ybpcxf_form_settings', $this->settings, $this->id );
+		return $this->settings;
 	}
 
 	public function get_layout() {

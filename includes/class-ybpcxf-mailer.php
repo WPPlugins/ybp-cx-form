@@ -4,31 +4,40 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class YBPCXF_Mailer {
-	public static function send( YBPCXF_Form $form, $values ) {
+	public static function send( YBPCXF_Form $form, $values, $context = array(), $send_once = null, $first = true ) {
 		$settings = $form->get_settings();
 		$results  = array(
 			'admin'     => null,
 			'autoreply' => null,
 		);
 
-		do_action( 'ybpcxf_before_send_emails', $form, $values );
-
-		if ( ! empty( $settings['admin_mail_enabled'] ) ) {
-			$args = self::build_admin_mail( $form, $values, $settings );
-			$args = apply_filters( 'ybpcxf_admin_mail_args', $args, $form, $values );
-			$results['admin'] = self::wp_mail( $args );
+		if ( $first ) {
+			do_action( 'ybpcxf_before_send_emails', $form, $values, $context );
 		}
 
-		if ( ! empty( $settings['autoreply_enabled'] ) ) {
-			$args = self::build_autoreply_mail( $form, $values, $settings );
-			$args = apply_filters( 'ybpcxf_autoreply_mail_args', $args, $form, $values );
-			if ( ! empty( $args['to'] ) ) {
-				$results['autoreply'] = self::wp_mail( $args );
-			}
+
+		$operations = array(
+			'admin' => static function () use ( $form, $values, $settings, $context ) {
+				if ( empty( $settings['admin_mail_enabled'] ) ) {
+					return null;
+				}
+				$args = apply_filters( 'ybpcxf_admin_mail_args', self::build_admin_mail( $form, $values, $settings ), $form, $values, $context );
+				return self::wp_mail( $args );
+			},
+			'autoreply' => static function () use ( $form, $values, $settings, $context ) {
+				if ( empty( $settings['autoreply_enabled'] ) ) {
+					return null;
+				}
+				$args = apply_filters( 'ybpcxf_autoreply_mail_args', self::build_autoreply_mail( $form, $values, $settings ), $form, $values, $context );
+				return empty( $args['to'] ) ? null : self::wp_mail( $args );
+			},
+		);
+		foreach ( $operations as $channel => $operation ) {
+			$results[$channel] = $send_once ? $send_once( $channel, $operation ) : $operation();
 		}
 
-		do_action( 'ybpcxf_after_send_emails', $form, $values, $results );
-		return apply_filters( 'ybpcxf_mail_results', $results, $form, $values );
+		do_action( 'ybpcxf_after_send_emails', $form, $values, $results, $context );
+		return apply_filters( 'ybpcxf_mail_results', $results, $form, $values, $context );
 	}
 
 

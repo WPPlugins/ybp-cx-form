@@ -1619,7 +1619,9 @@ class YBPCXF_Admin {
 
 		// Settings are sanitized by sanitize_settings() before storage.
 		$settings = isset( $_POST['ybpcxf_settings'] ) && is_array( $_POST['ybpcxf_settings'] ) ? wp_unslash( $_POST['ybpcxf_settings'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		update_post_meta( $post_id, '_ybpcxf_settings', self::sanitize_settings( $settings ) );
+		$existing = get_post_meta( $post_id, '_ybpcxf_settings', true );
+		$protected = is_array( $existing ) ? array_intersect_key( $existing, array( 'spam_standard_enabled' => true, 'spam_rules' => true ) ) : array();
+		update_post_meta( $post_id, '_ybpcxf_settings', self::sanitize_settings( $settings ) + $protected );
 
 		$is_new_form = isset( $_POST['ybpcxf_is_new_form'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['ybpcxf_is_new_form'] ) );
 		$template_slug = isset( $_POST['ybpcxf_template_slug'] ) ? sanitize_title( wp_unslash( $_POST['ybpcxf_template_slug'] ) ) : '';

@@ -24,6 +24,8 @@ class YBPCXF_Plugin {
 		add_action( 'init', array( $this, 'maybe_upgrade' ), 20 );
 
 		YBPCXF_Admin::init();
+		YBPCXF_Spam_Admin::init();
+		add_action( 'ybpcxf_spam_cleanup', array( 'YBPCXF_Spam_Storage', 'cleanup' ) );
 		YBPCXF_Public::init();
 
 	}
@@ -34,6 +36,7 @@ class YBPCXF_Plugin {
 
 
 	public function register_addon_points() {
+		load_plugin_textdomain( 'ybp-cx-form', false, dirname( plugin_basename( YBPCXF_FILE ) ) . '/languages' );
 		do_action( 'ybpcxf_register_addons' );
 		do_action( 'ybpcxf_register_field_types' );
 		do_action( 'ybpcxf_register_field_library' );
@@ -41,6 +44,9 @@ class YBPCXF_Plugin {
 	}
 
 	public function maybe_upgrade() {
+		if ( YBPCXF_Spam_Storage::install() && ! wp_next_scheduled( 'ybpcxf_spam_cleanup' ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', 'ybpcxf_spam_cleanup' );
+		}
 		$installed = (string) get_option( 'ybpcxf_version', '' );
 		if ( YBPCXF_VERSION === $installed ) {
 			return;
@@ -55,6 +61,7 @@ class YBPCXF_Plugin {
 	}
 
 	public static function activate() {
+		YBPCXF_Spam_Storage::install();
 		YBPCXF_Post_Type::register();
 		YBPCXF_Field_Types::register_core();
 		YBPCXF_Field_Library::register_core();
@@ -69,6 +76,7 @@ class YBPCXF_Plugin {
 	}
 
 	public static function deactivate() {
+		wp_clear_scheduled_hook( 'ybpcxf_spam_cleanup' );
 		flush_rewrite_rules();
 		do_action( 'ybpcxf_deactivated', YBPCXF_VERSION );
 	}

@@ -4,7 +4,7 @@ Tags: contact form, form builder, confirmation, shortcode, email
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.0.5
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,7 +39,7 @@ Version 1.0.0 includes:
 * Duplicate-send protection using a per-submission token.
 * Separate administrator notification and sender auto-reply settings.
 * To, CC, BCC, From, Reply-To, subject, body, plain-text/HTML mail, readable insertion tags, and a formatted all-fields tag.
-* Honeypot spam field and nonce checks.
+* Dynamic honeypot, rate limits, server-side validation, and nonce checks.
 * Add-on registration APIs for add-ons, field types, reusable fields, and form templates.
 * Dashboard-first administration with one Contact X Form sidebar entry, manual card ordering, and in-dashboard Trash management.
 
@@ -81,6 +81,15 @@ Yes. Administrator notifications and sender auto-replies have independent settin
 = Does it include customer management? =
 
 No. Version 1.0.0 deliberately excludes CRM/customer management. Future related features are intended to be connected through the add-on architecture.
+
+= Does the plugin use external services? =
+
+Standard protection works locally. An administrator can enable Turnstile or reCAPTCHA v3 from Settings > Contact X Form スパム対策. The selected provider loads JavaScript on the site and receives a challenge token for server-side verification. Form contents are not sent in that verification request.
+
+* Cloudflare Turnstile terms: https://www.cloudflare.com/website-terms/
+* Cloudflare privacy policy: https://www.cloudflare.com/privacypolicy/
+* Google terms: https://policies.google.com/terms
+* Google privacy policy: https://policies.google.com/privacy
 
 == Developer / Add-on API ==
 
@@ -131,6 +140,12 @@ See `docs/addon-api.md` in the plugin package for examples.
 All JavaScript files included with this plugin are the human-readable source files used directly by WordPress. They are not generated or minified, and no build step is required to reproduce the distributed JavaScript.
 
 == Changelog ==
+
+= 1.1.0 =
+
+* Adds built-in spam protection for regular POST and AJAX submissions, with request-origin checks, dynamic honeypot signals, sender rate limits, and duplicate handling.
+* Adds optional Turnstile, reCAPTCHA v3, IP and content rules, and an administrator review queue.
+* Tracks administrator and sender email results separately to prevent resending a previously successful email when retrying a failed submission.
 
 = 1.0.5 =
 * Restrict site-wide mail settings and shared Field Library changes to administrators with manage_options.

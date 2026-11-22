@@ -121,8 +121,9 @@ The core plugin owns:
 - sending
 - Thanks handling
 - core mail settings
+- built-in spam protection, moderation and optional CAPTCHA verification
 
-Features such as CRM/customer records, bookings, events, bulk mail, payment, external service integration, and other domain-specific workflows should be implemented as add-ons and connect through public APIs/actions/filters.
+Features such as CRM/customer records, bookings, events, bulk mail, payment, other external service integrations, and other domain-specific workflows should be implemented as add-ons and connect through public APIs/actions/filters.
 
 ## Standard fields and the field library
 
@@ -144,6 +145,14 @@ Version 0.1.9 also exposes the stage templates used by the no-reload flow:
 - `ybpcxf_duplicate_submission_blocked`
 
 Add-ons can use these hooks to add display elements or integrations without replacing the core form-processing flow.
+
+## Submission API v1 (Form 1.1.0)
+
+Use the `YBPCXF_SUBMISSION_API_VERSION` constant to detect support. Form calls `ybpcxf_prepare_submission` with the submission context, the form and the final validated values after spam checks and before production email. Return the context, or a `WP_Error` when no durable side effect has occurred. Use the validated token as an idempotency key. Never replace the form ID, token or test-mode flag.
+
+The context includes `form_id`, `submission_token`, `test_mode`, `accepted` (null or bool), `duplicate` (bool) and `addons` (array). Set `accepted` to true only after saving the intake durably. Set `duplicate` if the intake has already been processed. Use your add-on ID under `addons`. Existing production mail and submission hooks keep their argument order and receive the context as an optional final argument. Test sends do not call the intake filter.
+
+Return valid string field keys through `ybpcxf_spam_extension_fields` (keys, form) if your add-on injects its own controls into `ybpcxf_field`. This prevents the keys from being considered unknown-field signals and does not permit those values in Form's own mail or storage automatically.
 
 ## Form templates
 

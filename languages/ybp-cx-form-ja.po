@@ -1,7 +1,7 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: YBP CX Form 1.0.5\n"
+"Project-Id-Version: YBP CX Form 1.1.0\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-09-12 07:06+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -1619,3 +1619,30 @@ msgstr "最小高さ"
 msgid "Address"
 msgstr "住所"
 
+#, php-format
+msgid "Too many submissions. Please try again in %d seconds."
+msgstr "短時間に複数回の送信がありました。%d秒後にもう一度お試しください。"
+
+msgid "Your message is being processed. Please try again shortly."
+msgstr "送信を処理しています。少し待ってからもう一度お試しください。"
+
+msgid "The submission status could not be confirmed. Please contact the site administrator before sending again."
+msgstr "受付状況を確認できませんでした。再送する前にサイト管理者へお問い合わせください。"
+
+msgid "Please complete the verification and send again."
+msgstr "確認を完了してから、もう一度送信してください。"
+
+msgid "Verification requires JavaScript."
+msgstr "確認機能を使うにはJavaScriptを有効にしてください。"
+
+msgid "Please enter this field in the requested format."
+msgstr "指定された形式で入力してください。"
+
+msgid "Please select a valid option."
+msgstr "表示されている選択肢から選んでください。"
+
+msgid "Please enter a valid date."
+msgstr "正しい日付を入力してください。"
+
+msgid "Please check the length of this field."
+msgstr "入力した文字数を確認してください。"

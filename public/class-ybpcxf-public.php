@@ -76,242 +76,163 @@ class YBPCXF_Public {
 	/**
 	 * Non-JavaScript fallback processing.
 	 */
+
 	public static function process_request() {
-		$request_method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-		if ( 'POST' !== strtoupper( $request_method ) || empty( $_POST['ybpcxf_form_id'] ) ) {
+		if ( wp_doing_ajax() || 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! isset( $_POST['ybpcxf_form_id'] ) ) {
 			return;
 		}
-		if ( wp_doing_ajax() ) {
-			return;
-		}
-
-		$form_id = absint( wp_unslash( $_POST['ybpcxf_form_id'] ) );
-		$nonce   = isset( $_POST['ybpcxf_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['ybpcxf_nonce'] ) ) : '';
-		if ( ! wp_verify_nonce( $nonce, 'ybpcxf_submit_' . $form_id ) ) {
-			self::$states[ $form_id ] = self::error_state( __( 'The security check failed. Please reload the page and try again.', 'ybp-cx-form' ) );
-			return;
-		}
-
-		$form = ybpcxf_get_form( $form_id );
-		if ( ! $form || ( 'publish' !== get_post_status( $form_id ) && ! current_user_can( 'edit_post', $form_id ) ) ) {
-			return;
-		}
-
-		$test_mode_requested          = isset( $_POST['ybpcxf_test_mode'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['ybpcxf_test_mode'] ) );
-		self::$test_modes[ $form_id ] = self::posted_test_mode( $form_id, $test_mode_requested );
-
-		$action           = isset( $_POST['ybpcxf_action'] ) ? sanitize_key( wp_unslash( $_POST['ybpcxf_action'] ) ) : 'submit';
-		$return_url       = isset( $_POST['ybpcxf_return_url'] ) ? esc_url_raw( wp_unslash( $_POST['ybpcxf_return_url'] ) ) : '';
-		$instance_id      = isset( $_POST['ybpcxf_instance_id'] ) ? sanitize_key( wp_unslash( $_POST['ybpcxf_instance_id'] ) ) : '';
-		$submission_token = self::sanitize_submission_token( isset( $_POST['ybpcxf_submission_token'] ) ? sanitize_text_field( wp_unslash( $_POST['ybpcxf_submission_token'] ) ) : '' );
-		if ( '' === $submission_token ) {
-			$submission_token = self::new_submission_token();
-		}
-
-		if ( ! self::is_test_mode( $form_id ) ) {
-			do_action( 'ybpcxf_before_process', $form, $action );
-		}
-
-		if ( 'edit' === $action || 'send' === $action ) {
-			$payload   = isset( $_POST['ybpcxf_payload'] ) && is_string( $_POST['ybpcxf_payload'] ) ? wp_unslash( $_POST['ybpcxf_payload'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Signed payload is verified before use.
-			$signature = isset( $_POST['ybpcxf_signature'] ) ? sanitize_text_field( wp_unslash( $_POST['ybpcxf_signature'] ) ) : '';
-			$values    = self::decode_payload( $payload, $signature, $form_id, $submission_token );
-			if ( false === $values ) {
-				self::$states[ $form_id ] = self::error_state( __( 'The confirmation data is no longer valid. Please enter the form again.', 'ybp-cx-form' ) );
-				self::$states[ $form_id ]['instance_id']      = $instance_id;
-				self::$states[ $form_id ]['submission_token'] = $submission_token;
-				self::$states[ $form_id ]['return_url']       = $return_url;
-				return;
-			}
-
-			if ( 'edit' === $action ) {
-				self::$states[ $form_id ] = array(
-					'mode'             => 'input',
-					'values'           => $values,
-					'errors'           => array(),
-					'instance_id'      => $instance_id,
-					'submission_token' => $submission_token,
-					'return_url'       => $return_url,
-				);
-				return;
-			}
-
-			$validation = self::validate_values( $form, $values, true );
-			if ( ! empty( $validation['errors'] ) ) {
-				self::$states[ $form_id ] = array(
-					'mode'             => 'input',
-					'values'           => $validation['values'],
-					'errors'           => $validation['errors'],
-					'global_error'     => __( 'Please review the highlighted fields.', 'ybp-cx-form' ),
-					'instance_id'      => $instance_id,
-					'submission_token' => $submission_token,
-					'return_url'       => $return_url,
-				);
-				return;
-			}
-			self::send_and_redirect( $form, $validation['values'], $return_url, $submission_token );
-			return;
-		}
-
-		$honeypot = isset( $_POST['ybpcxf_hp'] ) ? sanitize_text_field( wp_unslash( $_POST['ybpcxf_hp'] ) ) : '';
-		if ( '' !== $honeypot ) {
-			self::$states[ $form_id ] = self::error_state( __( 'The submission could not be accepted.', 'ybp-cx-form' ) );
-			return;
-		}
-
-		$raw_values = isset( $_POST['ybpcxf_field'] ) && is_array( $_POST['ybpcxf_field'] ) ? wp_unslash( $_POST['ybpcxf_field'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each field is sanitized by its registered field type.
-		$validation = self::validate_values( $form, $raw_values, false );
-		if ( ! empty( $validation['errors'] ) ) {
-			self::$states[ $form_id ] = array(
-				'mode'             => 'input',
-				'values'           => $validation['values'],
-				'errors'           => $validation['errors'],
-				'global_error'     => __( 'Please review the highlighted fields.', 'ybp-cx-form' ),
-				'instance_id'      => $instance_id,
-				'submission_token' => $submission_token,
-				'return_url'       => $return_url,
-			);
-			return;
-		}
-
-		$settings = $form->get_settings();
-		if ( ! empty( $settings['confirmation_enabled'] ) ) {
-			$signed = self::encode_payload( $validation['values'], $form_id, $submission_token );
-			self::$states[ $form_id ] = array(
-				'mode'             => 'confirm',
-				'values'           => $validation['values'],
-				'payload'          => $signed['payload'],
-				'signature'        => $signed['signature'],
-				'instance_id'      => $instance_id,
-				'submission_token' => $submission_token,
-				'return_url'       => $return_url,
-			);
-			return;
-		}
-
-		self::send_and_redirect( $form, $validation['values'], $return_url, $submission_token );
+		self::handle_request( false );
 	}
 
-	/**
-	 * AJAX stage processing used by the no-reload front-end flow.
-	 */
 	public static function ajax_process_request() {
-		$form_id = isset( $_POST['ybpcxf_form_id'] ) ? absint( wp_unslash( $_POST['ybpcxf_form_id'] ) ) : 0;
-		$nonce   = isset( $_POST['ybpcxf_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['ybpcxf_nonce'] ) ) : '';
-		if ( ! wp_verify_nonce( $nonce, 'ybpcxf_submit_' . $form_id ) ) {
-			wp_send_json_error( array( 'message' => __( 'The security check failed. Please reload the page and try again.', 'ybp-cx-form' ) ), 403 );
+		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+			wp_send_json_error( array( 'message' => __( 'The request could not be completed. Please try again.', 'ybp-cx-form' ) ), 405 );
 		}
+		self::handle_request( true );
+	}
 
+	private static function posted_text( $key, $default = '' ) {
+		return isset( $_POST[$key] ) && is_string( $_POST[$key] ) ? wp_unslash( $_POST[$key] ) : $default;
+	}
+
+	private static function handle_request( $ajax ) {
+		$form_id = absint( self::posted_text( 'ybpcxf_form_id' ) );
+		$nonce = sanitize_text_field( self::posted_text( 'ybpcxf_nonce' ) );
+		if ( ! $form_id || ! wp_verify_nonce( $nonce, 'ybpcxf_submit_' . $form_id ) ) {
+			self::request_error( $ajax, $form_id, __( 'The security check failed. Please reload the page and try again.', 'ybp-cx-form' ), 403 );
+			return;
+		}
 		$form = ybpcxf_get_form( $form_id );
 		if ( ! $form || ( 'publish' !== get_post_status( $form_id ) && ! current_user_can( 'edit_post', $form_id ) ) ) {
-			wp_send_json_error( array( 'message' => __( 'The form could not be found.', 'ybp-cx-form' ) ), 404 );
+			if ( $ajax ) {
+				wp_send_json_error( array( 'message' => __( 'The form could not be found.', 'ybp-cx-form' ) ), 404 );
+			}
+			return;
 		}
 
-		$test_mode_requested          = isset( $_POST['ybpcxf_test_mode'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['ybpcxf_test_mode'] ) );
-		self::$test_modes[ $form_id ] = self::posted_test_mode( $form_id, $test_mode_requested );
-
-		$action           = isset( $_POST['ybpcxf_action'] ) ? sanitize_key( wp_unslash( $_POST['ybpcxf_action'] ) ) : 'submit';
-		$return_url       = isset( $_POST['ybpcxf_return_url'] ) ? esc_url_raw( wp_unslash( $_POST['ybpcxf_return_url'] ) ) : '';
-		$instance_id      = isset( $_POST['ybpcxf_instance_id'] ) ? sanitize_key( wp_unslash( $_POST['ybpcxf_instance_id'] ) ) : '';
-		$submission_token = self::sanitize_submission_token( isset( $_POST['ybpcxf_submission_token'] ) ? sanitize_text_field( wp_unslash( $_POST['ybpcxf_submission_token'] ) ) : '' );
-		if ( '' === $submission_token ) {
-			$submission_token = self::new_submission_token();
+		$test = self::posted_test_mode( $form_id, '1' === self::posted_text( 'ybpcxf_test_mode' ) );
+		self::$test_modes[$form_id] = $test;
+		$action = self::posted_text( 'ybpcxf_action', isset( $_POST['ybpcxf_action'] ) ? '' : 'submit' );
+		$instance = sanitize_key( self::posted_text( 'ybpcxf_instance_id' ) ) ?: self::new_instance_id( $form_id );
+		$token = self::sanitize_submission_token( self::posted_text( 'ybpcxf_submission_token' ) ) ?: self::new_submission_token();
+		$return = self::validated_return_url( $form, self::posted_text( 'ybpcxf_return_url' ) );
+		$state = array( 'mode' => 'input', 'values' => array(), 'errors' => array(), 'instance_id' => $instance, 'submission_token' => $token, 'return_url' => $return );
+		if ( ! in_array( $action, array( 'submit', 'edit', 'send' ), true ) ) {
+			self::request_error( $ajax, $form_id, __( 'The request could not be completed. Please try again.', 'ybp-cx-form' ), 400 );
+			return;
 		}
-		if ( '' === $instance_id ) {
-			$instance_id = self::new_instance_id( $form_id );
-		}
-
-		if ( ! self::is_test_mode( $form_id ) ) {
+		if ( ! $test ) {
 			do_action( 'ybpcxf_before_process', $form, $action );
 		}
-
-		if ( 'edit' === $action || 'send' === $action ) {
-			$payload   = isset( $_POST['ybpcxf_payload'] ) && is_string( $_POST['ybpcxf_payload'] ) ? wp_unslash( $_POST['ybpcxf_payload'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Signed payload is verified before use.
-			$signature = isset( $_POST['ybpcxf_signature'] ) ? sanitize_text_field( wp_unslash( $_POST['ybpcxf_signature'] ) ) : '';
-			$values    = self::decode_payload( $payload, $signature, $form_id, $submission_token );
-			if ( false === $values ) {
-				$state = self::error_state( __( 'The confirmation data is no longer valid. Please enter the form again.', 'ybp-cx-form' ) );
-				$state['instance_id']      = $instance_id;
-				$state['submission_token'] = $submission_token;
-				$state['return_url']       = $return_url;
-				wp_send_json_success( self::ajax_stage_data( 'input', self::render_input_html( $form, $state, $instance_id ) ) );
+		$standard = YBPCXF_Spam::enabled( $form );
+		if ( $standard && ! YBPCXF_Spam::allowed_origin() ) {
+			if ( ! $test && YBPCXF_Spam_Storage::install() ) {
+				YBPCXF_Spam_Storage::log( $form_id, 'origin_mismatch', YBPCXF_Spam::source_hash( YBPCXF_Spam::source() ) );
 			}
+			self::request_error( $ajax, $form_id, __( 'The submission could not be accepted.', 'ybp-cx-form' ), 403 );
+			return;
+		}
 
+		if ( 'submit' === $action ) {
+			$raw = $_POST['ybpcxf_field'] ?? array();
+			if ( ! is_array( $raw ) ) {
+				self::request_error( $ajax, $form_id, __( 'Please review the highlighted fields.', 'ybp-cx-form' ), 400 );
+				return;
+			}
+			$raw = wp_unslash( $raw );
+			if ( ! $test && $standard && YBPCXF_Spam::bot_signal( $form, $raw, self::posted_text( 'ybpcxf_elapsed_ms' ) ) ) {
+				if ( YBPCXF_Spam_Storage::install() ) {
+					YBPCXF_Spam_Storage::log( $form_id, 'bot_signal', YBPCXF_Spam::source_hash( YBPCXF_Spam::source() ) );
+				}
+				self::quiet_response( $ajax, $form, $instance, $return );
+				return;
+			}
+		} else {
+			$raw = self::decode_payload( self::posted_text( 'ybpcxf_payload' ), self::posted_text( 'ybpcxf_signature' ), $form_id, $token );
+			if ( false === $raw ) {
+				$state['global_error'] = __( 'The confirmation data is no longer valid. Please enter the form again.', 'ybp-cx-form' );
+				self::stage_response( $ajax, $form, $state );
+				return;
+			}
 			if ( 'edit' === $action ) {
-				$state = array(
-					'mode'             => 'input',
-					'values'           => $values,
-					'errors'           => array(),
-					'submission_token' => $submission_token,
-					'return_url'       => $return_url,
-				);
-				wp_send_json_success( self::ajax_stage_data( 'input', self::render_input_html( $form, $state, $instance_id ), $values ) );
+				$state['values'] = $raw;
+				self::stage_response( $ajax, $form, $state );
+				return;
 			}
-
-			$validation = self::validate_values( $form, $values, true );
-			if ( ! empty( $validation['errors'] ) ) {
-				$state = array(
-					'mode'             => 'input',
-					'values'           => $validation['values'],
-					'errors'           => $validation['errors'],
-					'global_error'     => __( 'Please review the highlighted fields.', 'ybp-cx-form' ),
-					'submission_token' => $submission_token,
-					'return_url'       => $return_url,
-				);
-				wp_send_json_success( self::ajax_stage_data( 'input', self::render_input_html( $form, $state, $instance_id ), $validation['values'] ) );
-			}
-
-			self::ajax_send_submission( $form, $validation['values'], $return_url, $submission_token, $instance_id );
 		}
 
-		$honeypot = isset( $_POST['ybpcxf_hp'] ) ? sanitize_text_field( wp_unslash( $_POST['ybpcxf_hp'] ) ) : '';
-		if ( '' !== $honeypot ) {
-			wp_send_json_error( array( 'message' => __( 'The submission could not be accepted.', 'ybp-cx-form' ) ), 400 );
+		$validation = self::validate_values( $form, $raw, 'send' === $action );
+		$state['values'] = $validation['values'];
+		$state['errors'] = $validation['errors'];
+		if ( $state['errors'] ) {
+			$state['global_error'] = __( 'Please review the highlighted fields.', 'ybp-cx-form' );
+			self::stage_response( $ajax, $form, $state );
+			return;
 		}
-
-		$raw_values = isset( $_POST['ybpcxf_field'] ) && is_array( $_POST['ybpcxf_field'] ) ? wp_unslash( $_POST['ybpcxf_field'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each field is sanitized by its registered field type.
-		$validation = self::validate_values( $form, $raw_values, false );
-		if ( ! empty( $validation['errors'] ) ) {
-			$state = array(
-				'mode'             => 'input',
-				'values'           => $validation['values'],
-				'errors'           => $validation['errors'],
-				'global_error'     => __( 'Please review the highlighted fields.', 'ybp-cx-form' ),
-				'submission_token' => $submission_token,
-				'return_url'       => $return_url,
-			);
-			wp_send_json_success( self::ajax_stage_data( 'input', self::render_input_html( $form, $state, $instance_id ), $validation['values'] ) );
+		if ( 'submit' === $action && ! empty( $form->get_settings()['confirmation_enabled'] ) ) {
+			$state['mode'] = 'confirm';
+			$state += self::encode_payload( $state['values'], $form_id, $token );
+			self::stage_response( $ajax, $form, $state );
+			return;
 		}
-
-		$settings = $form->get_settings();
-		if ( ! empty( $settings['confirmation_enabled'] ) ) {
-			$signed = self::encode_payload( $validation['values'], $form_id, $submission_token );
-			$state  = array(
-				'mode'             => 'confirm',
-				'values'           => $validation['values'],
-				'payload'          => $signed['payload'],
-				'signature'        => $signed['signature'],
-				'submission_token' => $submission_token,
-				'return_url'       => $return_url,
-			);
-			wp_send_json_success( self::ajax_stage_data( 'confirm', self::render_confirmation_html( $form, $state, $instance_id ) ) );
+		if ( $ajax ) {
+			self::ajax_send_submission( $form, $state['values'], $return, $token, $instance );
+		} else {
+			self::send_and_redirect( $form, $state['values'], $return, $token, $instance );
 		}
+	}
 
-		self::ajax_send_submission( $form, $validation['values'], $return_url, $submission_token, $instance_id );
+	private static function request_error( $ajax, $id, $message, $status ) {
+		if ( $ajax ) {
+			wp_send_json_error( array( 'message' => $message ), $status );
+		}
+		self::$states[$id] = self::error_state( $message );
+	}
+
+	private static function stage_response( $ajax, $form, $state ) {
+		if ( $ajax ) {
+			$instance = $state['instance_id'];
+			$confirm = 'confirm' === $state['mode'];
+			$html = $confirm ? self::render_confirmation_html( $form, $state, $instance ) : self::render_input_html( $form, $state, $instance );
+			wp_send_json_success( self::ajax_stage_data( $state['mode'], $html, $confirm ? array() : $state['values'] ) );
+		}
+		self::$states[$form->get_id()] = $state;
+	}
+
+	private static function quiet_response( $ajax, $form, $instance, $return_url ) {
+		if ( $ajax ) {
+			wp_send_json_success( self::ajax_stage_data( 'thanks', self::render_quiet_html( $form, $instance, $return_url ) ) );
+		}
+		self::redirect_to_thanks( $form, array(), $return_url, true );
+	}
+
+	private static function render_quiet_html( $form, $instance, $return_url ) {
+		return '<div class="ybpcxf-wrap ybpcxf-thanks" data-instance-id="' . esc_attr( $instance ) . '"><div class="ybpcxf-thanks-body"><h2>'
+			. esc_html__( 'Thank you', 'ybp-cx-form' ) . '</h2><p>' . esc_html__( 'Your message has been sent.', 'ybp-cx-form' )
+			. '</p><a href="' . esc_url( self::validated_return_url( $form, $return_url ) ) . '">' . esc_html__( 'Back to form', 'ybp-cx-form' ) . '</a></div></div>';
 	}
 
 	private static function ajax_send_submission( YBPCXF_Form $form, $values, $return_url, $submission_token, $instance_id ) {
 		$result = self::send_submission( $form, $values, $submission_token );
+		if ( ! empty( $result['quiet'] ) ) {
+			self::quiet_response( true, $form, $instance_id, $return_url );
+			return;
+		}
+		if ( ! empty( $result['retry_after'] ) ) {
+			header( 'Retry-After: ' . (int) $result['retry_after'] );
+		}
 		if ( ! $result['success'] ) {
 			$state = array(
 				'mode'             => 'input',
 				'values'           => $values,
 				'errors'           => array(),
-				'global_error'     => __( 'The message could not be sent. Please try again later.', 'ybp-cx-form' ),
+				'global_error'     => $result['message'] ?? __( 'The message could not be sent. Please try again later.', 'ybp-cx-form' ),
 				'submission_token' => $submission_token,
 				'return_url'       => $return_url,
 			);
-			wp_send_json_success( self::ajax_stage_data( 'input', self::render_input_html( $form, $state, $instance_id ), $values ) );
+			$data = self::ajax_stage_data( 'input', self::render_input_html( $form, $state, $instance_id ), $values );
+			if ( isset( $result['status'] ) ) { $data['status'] = $result['status']; }
+			wp_send_json_success( $data );
 		}
 
 		$settings = $form->get_settings();
@@ -349,6 +270,7 @@ class YBPCXF_Public {
 		$values = array();
 		$errors = array();
 		$types  = YBPCXF_Field_Types::get_all();
+		$constraints = $form->get_settings()['spam_rules']['input_constraints'] ?? array();
 
 		foreach ( $form->get_input_fields() as $field ) {
 			$type = sanitize_key( $field['type'] ?? 'text' );
@@ -357,7 +279,14 @@ class YBPCXF_Public {
 				continue;
 			}
 
-			$raw = array_key_exists( $key, $raw_values ) ? $raw_values[ $key ] : '';
+			$raw = $raw_values[$key] ?? ( 'checkboxes' === $type ? array() : '' );
+			$core_scalar = in_array( $type, array( 'text', 'textarea', 'email', 'url', 'tel', 'date', 'number', 'radio', 'select', 'acceptance' ), true );
+			if ( ( $core_scalar && ! is_string( $raw ) )
+				|| ( 'checkboxes' === $type && ( ! is_array( $raw ) || array_values( $raw ) !== $raw || count( array_filter( $raw, 'is_string' ) ) !== count( $raw ) ) ) ) {
+				$errors[$key] = __( 'Please enter this field in the requested format.', 'ybp-cx-form' );
+				$values[$key] = 'checkboxes' === $type ? array() : '';
+				continue;
+			}
 			if ( $already_sanitized ) {
 				$value = $raw;
 			} else {
@@ -367,10 +296,13 @@ class YBPCXF_Public {
 
 			$choices = self::choices( $field );
 			if ( in_array( $type, array( 'select', 'radio' ), true ) && '' !== $value && ! in_array( $value, $choices, true ) ) {
+				$errors[$key] = __( 'Please select a valid option.', 'ybp-cx-form' );
 				$value = '';
 			}
 			if ( 'checkboxes' === $type ) {
-				$value = is_array( $value ) ? array_values( array_intersect( $value, $choices ) ) : array();
+				$missing = array_filter( $value, static fn( $item ) => ! in_array( $item, $choices, true ) );
+				if ( $missing ) { $errors[$key] = __( 'Please select a valid option.', 'ybp-cx-form' ); }
+				$value = array_values( array_intersect( $value, $choices ) );
 			}
 			if ( 'acceptance' === $type ) {
 				$value = empty( $value ) ? '' : '1';
@@ -383,8 +315,13 @@ class YBPCXF_Public {
 				$errors[ $key ] = __( 'Please enter a valid email address.', 'ybp-cx-form' );
 			} elseif ( ! $empty && 'url' === $type && ! wp_http_validate_url( $value ) ) {
 				$errors[ $key ] = __( 'Please enter a valid URL.', 'ybp-cx-form' );
-			} elseif ( ! $empty && 'number' === $type && ! is_numeric( $value ) ) {
+			} elseif ( ! $empty && 'number' === $type && ( ! is_numeric( $value ) || ! is_finite( (float) $value ) ) ) {
 				$errors[ $key ] = __( 'Please enter a valid number.', 'ybp-cx-form' );
+			}
+
+			if ( ! $empty && empty( $errors[$key] ) ) {
+				$format_error = self::format_error( $type, $value, $constraints[$key] ?? array() );
+				if ( $format_error ) { $errors[$key] = $format_error; }
 			}
 
 			if ( is_callable( $types[ $type ]['validate_cb'] ?? null ) ) {
@@ -413,67 +350,301 @@ class YBPCXF_Public {
 			$raw_values
 		);
 
-		return is_array( $result ) ? $result : array( 'values' => $values, 'errors' => $errors );
+		return is_array( $result ) && is_array( $result['values'] ?? null ) && is_array( $result['errors'] ?? null )
+			? $result : array( 'values' => $values, 'errors' => array( '_form' => __( 'The request could not be completed. Please try again.', 'ybp-cx-form' ) ) );
+	}
+
+
+
+	private static function format_error( $type, $value, $constraint ) {
+		if ( ! is_string( $value ) || '' === trim( $value ) ) {
+			return '';
+		}
+		if ( 'date' === $type && ( ! preg_match( '/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D', $value, $parts )
+			|| ! checkdate( (int) $parts[2], (int) $parts[3], (int) $parts[1] ) ) ) {
+			return __( 'Please enter a valid date.', 'ybp-cx-form' );
+		}
+		if ( isset( $constraint['min_length'] ) || isset( $constraint['max_length'] ) ) {
+			$length = preg_match_all( '/./us', $value );
+			if ( false === $length || $length < ( $constraint['min_length'] ?? 0 ) || $length > ( $constraint['max_length'] ?? PHP_INT_MAX ) ) {
+				return __( 'Please check the length of this field.', 'ybp-cx-form' );
+			}
+		}
+		if ( ! empty( $constraint['format'] ) ) {
+			$converted = function_exists( 'mb_convert_kana' ) ? mb_convert_kana( $value, 'nKV', 'UTF-8' ) : $value;
+			$patterns = array(
+				'telephone' => '/^\+?(?=[0-9 ()-]*[0-9])[0-9 ()-]+$/D',
+				'postal' => '/^(?:[0-9]{7}|[0-9]{3}-[0-9]{4})$/D',
+				'postal_3' => '/^[0-9]{3}$/D',
+				'postal_4' => '/^[0-9]{4}$/D',
+				'hiragana' => '/^(?=.*\p{Hiragana})[\p{Hiragana}\x{3099}\x{309A}ー・ 　]+$/uD',
+				'katakana' => '/^(?=.*\p{Katakana})[\p{Katakana}\x{3099}\x{309A}ー・ 　]+$/uD',
+				'kana' => '/^(?=.*[\p{Hiragana}\p{Katakana}])[\p{Hiragana}\p{Katakana}\x{3099}\x{309A}ー・ 　]+$/uD',
+			);
+			$pattern = $patterns[$constraint['format']] ?? null;
+			if ( $pattern && ! preg_match( $pattern, $converted ) ) {
+				return __( 'Please enter this field in the requested format.', 'ybp-cx-form' );
+			}
+		}
+		return '';
 	}
 
 	private static function send_submission( YBPCXF_Form $form, $values, $submission_token ) {
-		if ( self::was_already_sent( $form->get_id(), $submission_token ) ) {
-			if ( ! self::is_test_mode( $form->get_id() ) ) {
-				do_action( 'ybpcxf_duplicate_submission_blocked', $form, $values, $submission_token );
+		$id = $form->get_id();
+		$test = self::is_test_mode( $id );
+		if ( self::was_already_sent( $id, $submission_token ) ) {
+			if ( ! $test ) {
+				do_action( 'ybpcxf_duplicate_submission_blocked', $form, $values, $submission_token, self::submission_context( $form, $submission_token, true ) );
 			}
-			return array(
-				'success'   => true,
-				'duplicate' => true,
-				'mail'      => array(),
-			);
+			return array( 'success' => true, 'duplicate' => true );
 		}
-
-		$settings = $form->get_settings();
-		if ( self::is_test_mode( $form->get_id() ) ) {
-			$mail_results = YBPCXF_Mailer::send_test( $form, $values, self::test_admin_email(), self::test_sender_email() );
-		} else {
-			$values = apply_filters( 'ybpcxf_submission_values', $values, $form );
-			do_action( 'ybpcxf_before_send', $form, $values );
-			$mail_results = YBPCXF_Mailer::send( $form, $values );
-		}
-
-		$success = true;
-		if ( ! empty( $settings['admin_mail_enabled'] ) && false === $mail_results['admin'] ) {
-			$success = false;
-		}
-		if ( ! self::is_test_mode( $form->get_id() ) ) {
-			$success = (bool) apply_filters( 'ybpcxf_submission_success', $success, $mail_results, $form, $values );
-		}
-
-		if ( ! $success ) {
-			if ( ! self::is_test_mode( $form->get_id() ) ) {
-				do_action( 'ybpcxf_send_failed', $form, $values, $mail_results );
+		if ( $test ) {
+			$results = YBPCXF_Mailer::send_test( $form, $values, self::test_admin_email(), self::test_sender_email() );
+			$success = empty( $form->get_settings()['admin_mail_enabled'] ) || false !== $results['admin'];
+			if ( $success ) {
+				self::mark_as_sent( $id, $submission_token );
 			}
-			return array(
-				'success' => false,
-				'mail'    => $mail_results,
-			);
+			return array( 'success' => $success, 'mail' => $results );
 		}
+		if ( ! YBPCXF_Spam_Storage::install() ) {
+			return self::send_error( 'TEMP_ERROR' );
+		}
+		$source = YBPCXF_Spam::source();
+		$source_hash = YBPCXF_Spam::source_hash( $source );
+		$content = YBPCXF_Spam::content_hash( $values, $form );
+		if ( false === $content ) {
+			return self::send_error( 'TEMP_ERROR' );
+		}
+		$receipt = YBPCXF_Spam_Storage::reserve( $id, $submission_token, $source_hash, $content, YBPCXF_Spam::enabled( $form ) );
+		if ( 'DUPLICATE' === $receipt['status'] ) {
+			$context = self::submission_context( $form, $submission_token, true );
+			$context['accepted'] = $receipt['details']['accepted'] ?? null;
+			$context['addons'] = $receipt['details']['references'] ?? array();
+			do_action( 'ybpcxf_duplicate_submission_blocked', $form, $values, $submission_token, $context );
+			return array( 'success' => true, 'duplicate' => true );
+		}
+		if ( 'QUIET' === $receipt['status'] ) {
+			return array( 'success' => true, 'quiet' => true );
+		}
+		if ( 'RESERVED' !== $receipt['status'] ) {
+			return self::send_error( $receipt['status'], $receipt['retry_after'] ?? 0 );
+		}
+		$details = $receipt['details'];
+		$trace = array();
+		$decision = ! empty( $details['started'] ) ? 'PASS' : YBPCXF_Spam::evaluate( $form, $values, $source, self::posted_text( 'ybpcxf_captcha_token' ), $trace );
+		if ( ! empty( $form->get_settings()['spam_rules']['detailed_log'] ) ) {
+			YBPCXF_Spam_Storage::log( $id, 'advanced_result', $source_hash, array( 'result' => $decision, 'rules' => $trace ) );
+		}
+		if ( 'PASS' === $decision ) {
+			return self::deliver( $form, $values, $submission_token, $receipt );
+		}
+		if ( 'SPAM' === $decision || 'REVIEW' === $decision ) {
+			$review = 'REVIEW' === $decision ? array( 'values' => $values, 'token' => $submission_token, 'reviewed_until' => time() + WEEK_IN_SECONDS, 'rules' => $trace ) : array();
+			if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', $decision, $review ) ) {
+				return self::send_error( 'TEMP_ERROR' );
+			}
+			if ( 'SPAM' === $decision ) {
+				YBPCXF_Spam_Storage::log( $id, 'advanced_spam', $source_hash );
+			}
+			return array( 'success' => true, 'quiet' => true );
+		}
+		if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', 'RETRYABLE', $details ) ) {
+			return self::send_error( 'TEMP_ERROR' );
+		}
+		return self::send_error( $decision );
+	}
 
-		self::mark_as_sent( $form->get_id(), $submission_token );
-		if ( ! self::is_test_mode( $form->get_id() ) ) {
-			do_action( 'ybpcxf_after_send', $form, $values, $mail_results );
-		}
+	private static function submission_context( $form, $token, $duplicate = false ) {
 		return array(
-			'success' => true,
-			'mail'    => $mail_results,
+			'form_id' => $form->get_id(), 'submission_token' => $token, 'test_mode' => false,
+			'accepted' => null, 'duplicate' => $duplicate, 'addons' => array(),
 		);
 	}
 
-	private static function send_and_redirect( YBPCXF_Form $form, $values, $return_url, $submission_token ) {
+	private static function send_error( $status, $retry_after = 0 ) {
+		$messages = array(
+			'RATE_LIMIT' => sprintf( __( 'Too many submissions. Please try again in %d seconds.', 'ybp-cx-form' ), $retry_after ),
+			'BUSY' => __( 'Your message is being processed. Please try again shortly.', 'ybp-cx-form' ),
+			'UNCERTAIN' => __( 'The submission status could not be confirmed. Please contact the site administrator before sending again.', 'ybp-cx-form' ),
+			'CAPTCHA_REQUIRED' => __( 'Please complete the verification and send again.', 'ybp-cx-form' ),
+		);
+		return array(
+			'success' => false,
+			'retry_after' => $retry_after,
+			'status' => $status,
+			'message' => $messages[$status] ?? __( 'The message could not be sent. Please try again later.', 'ybp-cx-form' ),
+		);
+	}
+
+	public static function review_submission( $id, $approve ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return false;
+		}
+		$receipt = YBPCXF_Spam_Storage::claim_review( $id, $approve, get_current_user_id() );
+		if ( ! $receipt || ! $approve ) {
+			return (bool) $receipt;
+		}
+		$form = ybpcxf_get_form( $receipt['form_id'] );
+		$details = $receipt['details'];
+		if ( ! $form || 'publish' !== get_post_status( $receipt['form_id'] ) || ! is_array( $details['values'] ?? null ) ) {
+			YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', 'REVIEW', $details );
+			return false;
+		}
+		$validated = self::validate_values( $form, $details['values'], true );
+		if ( $validated['errors'] ) {
+			YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', 'REVIEW', $details );
+			return false;
+		}
+		$result = self::deliver( $form, $validated['values'], $details['token'], $receipt, true );
+		return $result['success'];
+	}
+
+	private static function deliver( $form, $values, $token, $receipt, $review = false ) {
+		$details = $receipt['details'];
+		$final = apply_filters( 'ybpcxf_submission_values', $values, $form );
+		$hash = is_array( $final ) ? YBPCXF_Spam::content_hash( $final ) : false;
+		if ( false === $hash ) {
+			YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', $review ? 'REVIEW' : 'RETRYABLE', $details );
+			return self::send_error( 'TEMP_ERROR' );
+		}
+		if ( ! empty( $details['started'] ) && ! hash_equals( $details['final_hash'], $hash ) ) {
+			YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', 'UNCERTAIN', array() );
+			return self::send_error( 'UNCERTAIN' );
+		}
+		$first = empty( $details['started'] );
+		$context = self::submission_context( $form, $token );
+		$context['accepted'] = $details['accepted'] ?? null;
+		$context['addons'] = $details['references'] ?? array();
+		$details['started'] = true;
+		$details['final_hash'] = $hash;
+		if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', 'STARTED', $details ) ) {
+			return self::send_error( 'TEMP_ERROR' );
+		}
+		$committed = false;
+		try {
+			if ( $first || ! empty( $details['prepare_retry'] ) ) {
+				$prepared = apply_filters( 'ybpcxf_prepare_submission', $context, $form, $final );
+				if ( is_wp_error( $prepared ) ) {
+					$details['prepare_retry'] = true;
+					$saved = YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', $review ? 'REVIEW' : 'RETRYABLE', $details );
+					return self::send_error( $saved ? 'TEMP_ERROR' : 'UNCERTAIN' );
+				}
+				if ( ! is_array( $prepared ) || ! array_key_exists( 'accepted', $prepared ) || ! in_array( $prepared['accepted'], array( null, true, false ), true )
+					|| ! is_bool( $prepared['duplicate'] ?? null ) || ! is_array( $prepared['addons'] ?? null )
+					|| ( $prepared['form_id'] ?? null ) !== $context['form_id'] || ( $prepared['submission_token'] ?? null ) !== $token
+					|| false !== ( $prepared['test_mode'] ?? null ) ) {
+					YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', 'UNCERTAIN', array() );
+					return self::send_error( 'UNCERTAIN' );
+				}
+				unset( $details['prepare_retry'] );
+				$context = $prepared;
+				$details['accepted'] = $prepared['accepted'];
+				$customer = $prepared['addons']['ybpcxc'] ?? array();
+				if ( is_array( $customer ) ) {
+					$references = array();
+					foreach ( array( 'customer_id', 'intake_id' ) as $key ) {
+						if ( is_int( $customer[$key] ?? null ) ) {
+							$references[$key] = $customer[$key];
+						}
+					}
+					foreach ( array( 'customer_uuid', 'intake_uuid' ) as $key ) {
+						if ( is_string( $customer[$key] ?? null ) && wp_is_uuid( $customer[$key] ) ) {
+							$references[$key] = $customer[$key];
+						}
+					}
+					if ( $references ) {
+						$details['references']['ybpcxc'] = $references;
+					}
+				}
+				if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', 'STARTED', $details ) ) {
+					return self::send_error( 'UNCERTAIN' );
+				}
+				if ( $prepared['duplicate'] ) {
+					if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', 'ACCEPTED', array() ) ) {
+						return self::send_error( 'UNCERTAIN' );
+					}
+					do_action( 'ybpcxf_duplicate_submission_blocked', $form, $final, $token, $prepared );
+					return array( 'success' => true, 'duplicate' => true );
+				}
+				do_action( 'ybpcxf_before_send', $form, $final, $prepared );
+			}
+			$send = static function ( $channel, $operation ) use ( &$details, $receipt ) {
+				$previous = $details['mail'][$channel] ?? 'not_started';
+				if ( 'sent' === $previous || 'skipped' === $previous ) {
+					return 'sent' === $previous ? true : null;
+				}
+				$details['mail'][$channel] = 'sending';
+				if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', 'STARTED', $details ) ) {
+					throw new RuntimeException( 'Receipt ownership lost before mail delivery.' );
+				}
+				$outcome = $operation();
+				$details['mail'][$channel] = null === $outcome ? 'skipped' : ( $outcome ? 'sent' : 'failed' );
+				if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', 'STARTED', $details ) ) {
+					throw new RuntimeException( 'Mail result could not be recorded.' );
+				}
+				return $outcome;
+			};
+			$results = YBPCXF_Mailer::send( $form, $final, $context, $send, empty( $details['mail'] ) );
+			$success = empty( $form->get_settings()['admin_mail_enabled'] ) || false !== ( $results['admin'] ?? false );
+			$success = (bool) apply_filters( 'ybpcxf_submission_success', $success, $results, $form, $final, $context ) || ! empty( $details['accepted'] );
+			if ( $success ) {
+				unset( $details['values'], $details['token'] );
+				if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', 'ACCEPTED', $details ) ) {
+					return self::send_error( 'UNCERTAIN' );
+				}
+				$committed = true;
+				do_action( 'ybpcxf_after_send', $form, $final, $results, $context );
+				return array( 'success' => true, 'mail' => $results );
+			}
+			if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', $review ? 'REVIEW' : 'RETRYABLE', $details ) ) {
+				return self::send_error( 'UNCERTAIN' );
+			}
+			do_action( 'ybpcxf_send_failed', $form, $final, $results, $context );
+			return array( 'success' => false, 'mail' => $results );
+		} catch ( Throwable $error ) {
+			if ( $committed ) {
+				YBPCXF_Spam_Storage::log( $form->get_id(), 'after_send_failed', '' );
+				return array( 'success' => true, 'mail' => $results );
+			}
+			YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', 'UNCERTAIN', array() );
+			return self::send_error( 'UNCERTAIN' );
+		}
+	}
+
+	private static function render_spam_controls( $form, $final, $input ) {
+		if ( self::is_test_mode( $form->get_id() ) ) {
+			return;
+		}
+		if ( $input && YBPCXF_Spam::enabled( $form ) ) {
+			echo '<input type="hidden" name="ybpcxf_elapsed_ms" value="">';
+		}
+		$provider = $final ? YBPCXF_Spam::captcha_provider( $form ) : '';
+		if ( $provider ) {
+			$config = YBPCXF_Spam::site_settings()[$provider] ?? array();
+			echo '<div data-ybpcxf-captcha="' . esc_attr( $provider ) . '" data-sitekey="' . esc_attr( $config['sitekey'] ?? '' ) . '" aria-live="polite"></div>';
+			echo '<div data-ybpcxf-verification-message="1" role="status">' . esc_html__( 'Verification requires JavaScript.', 'ybp-cx-form' ) . '</div>';
+			echo '<input type="hidden" name="ybpcxf_captcha_token" value="">';
+		}
+	}
+
+	private static function send_and_redirect( YBPCXF_Form $form, $values, $return_url, $submission_token, $instance_id ) {
 		$result = self::send_submission( $form, $values, $submission_token );
+		if ( ! empty( $result['quiet'] ) ) {
+			self::quiet_response( false, $form, $instance_id, $return_url );
+			return;
+		}
+		if ( ! empty( $result['retry_after'] ) ) {
+			header( 'Retry-After: ' . (int) $result['retry_after'] );
+		}
 		if ( ! $result['success'] ) {
 			self::$states[ $form->get_id() ] = array(
 				'mode'             => 'input',
 				'values'           => $values,
 				'errors'           => array(),
-				'global_error'     => __( 'The message could not be sent. Please try again later.', 'ybp-cx-form' ),
+				'global_error'     => $result['message'] ?? __( 'The message could not be sent. Please try again later.', 'ybp-cx-form' ),
 				'submission_token' => $submission_token,
+				'instance_id' => $instance_id,
+				'return_url' => $return_url,
 			);
 			return;
 		}
@@ -488,12 +659,18 @@ class YBPCXF_Public {
 			}
 		}
 
-		$token = wp_generate_password( 24, false, false );
+		self::redirect_to_thanks( $form, $values, $return_url );
+	}
+
+	private static function redirect_to_thanks( $form, $values, $return_url, $quiet = false ) {
+		$token = strtolower( wp_generate_password( 24, false, false ) );
 		set_transient(
 			'ybpcxf_thanks_' . $token,
 			array(
 				'form_id' => $form->get_id(),
 				'values'  => $values,
+				'quiet'   => $quiet,
+				'return_url' => self::validated_return_url( $form, $return_url ),
 			),
 			10 * MINUTE_IN_SECONDS
 		);
@@ -506,7 +683,9 @@ class YBPCXF_Public {
 			),
 			$return_url
 		);
-		$return_url = apply_filters( 'ybpcxf_thanks_screen_url', $return_url, $form );
+		if ( ! $quiet ) {
+			$return_url = apply_filters( 'ybpcxf_thanks_screen_url', $return_url, $form );
+		}
 		wp_safe_redirect( $return_url, 303 );
 		exit;
 	}
@@ -596,7 +775,11 @@ class YBPCXF_Public {
 			<div class="ybpcxf-stage" data-ybpcxf-stage="<?php echo esc_attr( $stage ); ?>">
 				<?php
 				if ( $thanks_data ) {
-					echo wp_kses( self::render_thanks_html( $form, $thanks_data['values'], $instance_id, self::current_url( $form_id ) ), self::allowed_form_html() );
+					$return_url = ! empty( $thanks_data['return_url'] ) ? $thanks_data['return_url'] : self::current_url( $form_id );
+					$html = ! empty( $thanks_data['quiet'] )
+						? self::render_quiet_html( $form, $instance_id, $return_url )
+						: self::render_thanks_html( $form, $thanks_data['values'], $instance_id, $return_url );
+					echo wp_kses( $html, self::allowed_form_html() );
 				} elseif ( 'confirm' === $stage ) {
 					echo wp_kses( self::render_confirmation_html( $form, $state, $instance_id ), self::allowed_form_html() );
 				} else {
@@ -666,6 +849,8 @@ class YBPCXF_Public {
 			return array(
 				'form_id' => $form_id,
 				'values'  => is_array( $stored['values'] ?? null ) ? $stored['values'] : array(),
+				'quiet'   => ! empty( $stored['quiet'] ),
+				'return_url' => $stored['return_url'] ?? '',
 			);
 		}
 		if ( absint( $stored ) === $form_id ) {
@@ -704,7 +889,7 @@ class YBPCXF_Public {
 			<?php endif; ?>
 			<form id="ybpcxf-form-<?php echo esc_attr( $form->get_id() ); ?>" class="ybpcxf-form" method="post" action="">
 				<?php self::hidden_common_fields( $form, $instance_id, $submission_token, $return_url ); ?>
-				<input type="text" name="ybpcxf_hp" value="" class="ybpcxf-hp" tabindex="-1" autocomplete="new-password" aria-hidden="true" readonly>
+				<?php self::render_spam_controls( $form, empty( $settings['confirmation_enabled'] ), true ); ?>
 				<div class="ybpcxf-grid">
 					<?php foreach ( $fields as $field_index => $field ) : ?>
 						<?php self::render_field( $form, $field, $values, $errors, $alignment_flags[ $field_index ] ?? '' ); ?>
@@ -756,7 +941,7 @@ class YBPCXF_Public {
 			<?php endif; ?>
 			<form id="ybpcxf-form-<?php echo esc_attr( $form->get_id() ); ?>" class="ybpcxf-form ybpcxf-form-v2" method="post" action="">
 				<?php self::hidden_common_fields( $form, $instance_id, $submission_token, $return_url ); ?>
-				<input type="text" name="ybpcxf_hp" value="" class="ybpcxf-hp" tabindex="-1" autocomplete="new-password" aria-hidden="true" readonly>
+				<?php self::render_spam_controls( $form, empty( $settings['confirmation_enabled'] ), true ); ?>
 				<div class="ybpcxf-design-grid" style="<?php echo esc_attr( $grid_style ); ?>" data-ybpcxf-layout-width="<?php echo esc_attr( $layout_width ); ?>" data-ybpcxf-layout-height="<?php echo esc_attr( $layout_height ); ?>">
 					<?php foreach ( $fields as $index => $field ) : ?>
 						<?php
@@ -987,6 +1172,7 @@ class YBPCXF_Public {
 			<?php self::render_test_notice( $form ); ?>
 			<form id="ybpcxf-form-<?php echo esc_attr( $form->get_id() ); ?>" class="ybpcxf-form ybpcxf-confirm-form" method="post" action="">
 				<?php self::hidden_common_fields( $form, $instance_id, $submission_token, $return_url ); ?>
+				<?php self::render_spam_controls( $form, true, false ); ?>
 				<input type="hidden" name="ybpcxf_payload" value="<?php echo esc_attr( $state['payload'] ?? '' ); ?>">
 				<input type="hidden" name="ybpcxf_signature" value="<?php echo esc_attr( $state['signature'] ?? '' ); ?>">
 				<?php echo wp_kses( $template, self::allowed_form_html() ); ?>
@@ -1353,6 +1539,10 @@ class YBPCXF_Public {
 		$allowed['div']['data-instance-id']   = true;
 		$allowed['div']['data-context']       = true;
 		$allowed['div']['data-stage']         = true;
+		$allowed['div']['data-ybpcxf-captcha'] = true;
+		$allowed['div']['data-sitekey'] = true;
+		$allowed['div']['data-ybpcxf-verification-message'] = true;
+		$allowed['div']['aria-live'] = true;
 		$allowed['div']['data-ybpcxf-stage']  = true;
 		$allowed['div']['aria-hidden']        = true;
 		$allowed['div']['style']              = true;
@@ -1386,6 +1576,10 @@ class YBPCXF_Public {
 			}
 		}
 
+		if ( is_singular() ) {
+			$permalink = get_permalink( get_queried_object_id() );
+			if ( $permalink ) { return esc_url_raw( $permalink ); }
+		}
 		global $wp;
 		$request = isset( $wp->request ) ? ltrim( (string) $wp->request, '/' ) : '';
 		$url     = home_url( '/' . $request );
