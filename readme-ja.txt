@@ -3,7 +3,7 @@ Contributors: minin4728
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,13 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 * Googleプライバシーポリシー: https://policies.google.com/privacy
 
 == 変更履歴 ==
+
+= 1.1.1 =
+
+* CAPTCHAのサイトキー、秘密キー、許可ホスト名をそれぞれ専用欄で設定できます。
+* 秘密キーの値を表示せず、設定済みかどうかを表示します。
+
+* 設定画面に、各サービスのキー発行手順、スパム対策ルールの書き方、管理者確認待ちの操作説明を追加しました。
 
 = 1.1.0 =
 

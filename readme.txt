@@ -4,7 +4,7 @@ Tags: contact form, form builder, confirmation, shortcode, email
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,6 +140,13 @@ See `docs/addon-api.md` in the plugin package for examples.
 All JavaScript files included with this plugin are the human-readable source files used directly by WordPress. They are not generated or minified, and no build step is required to reproduce the distributed JavaScript.
 
 == Changelog ==
+
+= 1.1.1 =
+
+* Adds separate CAPTCHA fields for the site key, secret key, and allowed hostnames.
+* Shows whether each secret key is configured without displaying its value.
+
+* Adds in-plugin setup instructions for CAPTCHAs, spam rules, network settings, and moderation.
 
 = 1.1.0 =
 
