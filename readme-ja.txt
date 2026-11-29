@@ -1,9 +1,9 @@
 === YBP CX Form ===
 Contributors: minin4728
 Requires at least: 6.7
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.1.1
+Stable tag: 1.1.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,15 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 * Googleプライバシーポリシー: https://policies.google.com/privacy
 
 == 変更履歴 ==
+
+= 1.1.4 =
+
+* WordPress 7.2 RC3で動作を確認し、旧フォームの表示設定が省略された場合の既定値を修正しました。
+
+* よくある営業・勧誘文の判定条件を内蔵しました。初期語句をサイト共通で管理し、フォーム固有の語句も追加できます。共通と固有を併用でき、対策を有効化したフォームだけ確認待ちに振り分けます。
+* CAPTCHAの不足項目と保存後の設定状況を表示し、設定画面のJSON入力欄を廃止しました。
+
+* 送信時にCAPTCHAの進行・失敗を表示し、サーバー側の認証結果をログに記録します。
 
 = 1.1.1 =
 

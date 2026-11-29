@@ -19,8 +19,8 @@ class YBPCXF_Spam_Admin {
 		return isset( $_POST[$name] ) && is_string( $_POST[$name] ) ? wp_unslash( $_POST[$name] ) : '';
 	}
 
-	private static function finish( $success, $form = 0, $review_page = 1 ) {
-		$url = add_query_arg( array( 'page' => 'ybpcxf-spam', 'form' => $form, 'saved' => (int) $success, 'review_page' => $review_page ), admin_url( 'options-general.php' ) );
+	private static function finish( $success, $form = 0, $review_page = 1, $reason = '' ) {
+		$url = add_query_arg( array( 'page' => 'ybpcxf-spam', 'form' => $form, 'saved' => (int) $success, 'review_page' => $review_page, 'reason' => $reason ), admin_url( 'options-general.php' ) );
 		wp_safe_redirect( $url );
 		exit;
 	}
@@ -30,28 +30,78 @@ class YBPCXF_Spam_Admin {
 			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'ybp-cx-form' ), '', 403 );
 		}
 		check_admin_referer( 'ybpcxf_save_spam' );
+		if ( '1' === self::post( 'save_common_sales' ) ) {
+			$words = self::posted_sales_terms( array() );
+			update_option( 'ybpcxf_sales_terms', $words, false );
+			self::finish( get_option( 'ybpcxf_sales_terms' ) === $words, 0, 1, 'site_save' );
+		}
 		$id = absint( self::post( 'form_id' ) );
 		if ( $id ) {
 			$form = ybpcxf_get_form( $id );
 			if ( ! $form || ! current_user_can( 'edit_post', $id ) ) {
 				self::finish( false, $id );
 			}
-			$rules = self::parse_rules( self::post( 'rules' ), $form );
-			if ( null === $rules ) {
-				self::finish( false, $id );
+			if ( '1' === self::post( 'test_sales' ) ) {
+				$sample = sanitize_textarea_field( self::post( 'sales_sample' ) );
+				$stored = $form->get_settings()['spam_rules'] ?? array();
+				$result = 'test_disabled';
+				if ( YBPCXF_Spam::sales_enabled( $stored ) ) {
+					$result = '' === trim( $sample ) ? 'test_empty' : ( YBPCXF_Spam::sales_match( array( $sample ), $stored ) ? 'test_review' : 'test_pass' );
+				}
+				self::finish( true, $id, 1, $result );
+			}
+			$provider = self::post( 'captcha_provider' );
+			if ( isset( self::captcha_providers()[$provider] ) && self::captcha_missing( YBPCXF_Spam::site_settings()[$provider] ?? array() ) ) {
+				self::finish( false, $id, 1, 'captcha_missing' );
 			}
 			$settings = get_post_meta( $id, '_ybpcxf_settings', true );
 			$settings = is_array( $settings ) ? $settings : array();
+			$rules = is_array( $settings['spam_rules'] ?? null ) ? $settings['spam_rules'] : array();
+			if ( '' !== $provider && ! isset( self::captcha_providers()[$provider] ) ) {
+				self::finish( false, $id, 1, 'rules' );
+			}
+			$rules['captcha'] = $provider;
+			$rules['detailed_log'] = '1' === self::post( 'detailed_log' );
+			$rules['sales_review'] = '1' === self::post( 'sales_review' );
+			$rules['sales_use_common'] = '1' === self::post( 'sales_use_common' );
+			$rules = self::posted_sales_terms( $rules );
 			$settings['spam_standard_enabled'] = '1' === self::post( 'standard' );
 			$settings['spam_rules'] = $rules;
-			update_post_meta( $id, '_ybpcxf_settings', $settings );
-			self::finish( true, $id );
+			update_post_meta( $id, '_ybpcxf_settings', wp_slash( $settings ) );
+			self::finish( get_post_meta( $id, '_ybpcxf_settings', true ) === $settings, $id, 1, 'form_save' );
 		}
-		$site = self::parse_site( self::post( 'site' ) );
+		$site = self::read_captcha_settings();
 		if ( null !== $site ) {
 			update_option( 'ybpcxf_spam_site', $site, false );
 		}
-		self::finish( null !== $site && YBPCXF_Spam::site_settings() === $site );
+		self::finish( null !== $site && YBPCXF_Spam::site_settings() === $site, 0, 1, null === $site ? 'site_input' : 'site_save' );
+	}
+
+	private static function posted_sales_terms( $rules ) {
+		foreach ( array( 'sales_words', 'sales_offers', 'sales_topics' ) as $name ) {
+			if ( isset( $_POST[$name] ) && is_string( $_POST[$name] ) ) {
+				$words = preg_split( '/\R/u', sanitize_textarea_field( self::post( $name ) ) );
+				$rules[$name] = array_values( array_unique( array_filter( array_map( 'trim', $words ?: array() ), 'strlen' ) ) );
+			}
+		}
+		return $rules;
+	}
+
+	private static function captcha_providers() {
+		return array( 'turnstile' => 'Turnstile', 'recaptcha' => 'reCAPTCHA v3' );
+	}
+
+	private static function captcha_missing( $entry ) {
+		return array_values( array_filter(
+			array( 'sitekey' => 'サイトキー', 'secret' => '秘密キー', 'hosts' => '許可ホスト名' ),
+			static fn( $label, $key ) => empty( $entry[$key] ),
+			ARRAY_FILTER_USE_BOTH
+		) );
+	}
+
+	private static function captcha_status( $entry, $ready_label ) {
+		$missing = self::captcha_missing( $entry );
+		return $missing ? '設定不足（' . implode( '、', $missing ) . '）' : $ready_label;
 	}
 
 	private static function string_list( $values ) {
@@ -66,113 +116,9 @@ class YBPCXF_Spam_Admin {
 		return true;
 	}
 
-	private static function network_valid( $network ) {
-		$ip = explode( '/', $network )[0];
-		return filter_var( $ip, FILTER_VALIDATE_IP ) && YBPCXF_Spam::in_network( inet_pton( $ip ), $network );
-	}
-
-	private static function parse_rules( $json, $form ) {
-		$rules = json_decode( $json, true );
-		if ( ! is_array( $rules ) || array_diff( array_keys( $rules ), array( 'deny_ips', 'allow_ips', 'deny_email_domains', 'deny_url_domains', 'deny_words', 'body_rules', 'attributes', 'captcha', 'captcha_threshold', 'detailed_log', 'input_constraints' ) ) ) {
-			return null;
-		}
-		foreach ( array( 'deny_ips', 'allow_ips', 'deny_email_domains', 'deny_url_domains', 'deny_words' ) as $key ) {
-			if ( isset( $rules[$key] ) && ! self::string_list( $rules[$key] ) ) {
-				return null;
-			}
-		}
-		foreach ( array_merge( $rules['deny_ips'] ?? array(), $rules['allow_ips'] ?? array() ) as $network ) {
-			if ( ! self::network_valid( $network ) ) {
-				return null;
-			}
-		}
-		if ( isset( $_POST['captcha_provider'] ) ) {
-			$rules['captcha'] = self::post( 'captcha_provider' );
-			$rules['detailed_log'] = '1' === self::post( 'detailed_log' );
-		}
-		$provider = $rules['captcha'] ?? '';
-		$site = YBPCXF_Spam::site_settings();
-		if ( ! in_array( $provider, array( '', 'turnstile', 'recaptcha' ), true )
-			|| ( $provider && ( empty( $site[$provider]['sitekey'] ) || empty( $site[$provider]['secret'] ) || empty( $site[$provider]['hosts'] ) ) ) ) {
-			return null;
-		}
-		if ( isset( $rules['captcha_threshold'] ) && ( ! is_numeric( $rules['captcha_threshold'] ) || $rules['captcha_threshold'] < 0 || $rules['captcha_threshold'] > 1 ) ) {
-			return null;
-		}
-		$keys = array_column( $form->get_input_fields(), 'key' );
-		if ( isset( $rules['input_constraints'] ) && ! is_array( $rules['input_constraints'] ) ) {
-			return null;
-		}
-		foreach ( $rules['input_constraints'] ?? array() as $key => $constraint ) {
-			if ( ! in_array( $key, $keys, true ) || ! is_array( $constraint ) || array_diff( array_keys( $constraint ), array( 'format', 'min_length', 'max_length' ) )
-				|| ! in_array( $constraint['format'] ?? '', array( '', 'telephone', 'postal', 'postal_3', 'postal_4', 'hiragana', 'katakana', 'kana' ), true ) ) {
-				return null;
-			}
-			foreach ( array( 'min_length', 'max_length' ) as $limit ) {
-				if ( isset( $constraint[$limit] ) && ( ! is_int( $constraint[$limit] ) || $constraint[$limit] < 0 ) ) {
-					return null;
-				}
-			}
-			if ( ( $constraint['min_length'] ?? 0 ) > ( $constraint['max_length'] ?? PHP_INT_MAX ) ) {
-				return null;
-			}
-		}
-		if ( isset( $rules['body_rules'] ) && ! is_array( $rules['body_rules'] ) ) {
-			return null;
-		}
-		foreach ( $rules['body_rules'] ?? array() as $rule ) {
-			if ( ! is_array( $rule ) || ! self::string_list( $rule['fields'] ?? false ) || ! $rule['fields'] || array_diff( $rule['fields'], $keys )
-				|| ! in_array( $rule['decision'] ?? '', array( 'REVIEW', 'SPAM' ), true ) || empty( $rule['groups'] ) || ! is_array( $rule['groups'] ) ) {
-				return null;
-			}
-			foreach ( $rule['groups'] as $group ) {
-				if ( ! $group || ! self::string_list( $group ) ) {
-					return null;
-				}
-			}
-		}
-		if ( isset( $rules['detailed_log'] ) && ! is_bool( $rules['detailed_log'] ) ) {
-			return null;
-		}
-		if ( ! empty( $rules['attributes'] ) ) {
-			if ( ! is_array( $rules['attributes'] ) || empty( $site['network_expires'] ) || $site['network_expires'] <= time() ) {
-				return null;
-			}
-			foreach ( $rules['attributes'] as $key => $entries ) {
-				if ( ! in_array( $key, array( 'asn', 'country', 'provider', 'hosting', 'vpn' ), true ) || ! is_array( $entries ) ) {
-					return null;
-				}
-				foreach ( $entries as $value ) {
-					if ( in_array( $key, array( 'hosting', 'vpn' ), true ) ? ! is_bool( $value ) : ( 'asn' === $key ? ! is_int( $value ) : ! is_string( $value ) ) ) {
-						return null;
-					}
-				}
-			}
-		}
-		return $rules;
-	}
-
-	private static function parse_site( $json ) {
-		$data = json_decode( $json, true );
-		if ( ! is_array( $data ) || array_diff( array_keys( $data ), array( 'origins', 'proxies', 'turnstile', 'recaptcha', 'networks', 'network_expires' ) ) ) {
-			return null;
-		}
-		foreach ( array( 'origins', 'proxies' ) as $key ) {
-			if ( isset( $data[$key] ) && ! self::string_list( $data[$key] ) ) {
-				return null;
-			}
-		}
-		foreach ( $data['origins'] ?? array() as $origin ) {
-			if ( ! preg_match( '~^https?://(?:[a-z0-9.-]+|\[[a-f0-9:]+\])(?::[0-9]{1,5})?$~iD', $origin ) ) {
-				return null;
-			}
-		}
-		foreach ( $data['proxies'] ?? array() as $network ) {
-			if ( ! self::network_valid( $network ) ) {
-				return null;
-			}
-		}
+	private static function read_captcha_settings() {
 		$old = YBPCXF_Spam::site_settings();
+		$data = $old;
 		foreach ( array( 'turnstile', 'recaptcha' ) as $provider ) {
 			$entry = $data[$provider] ?? ( $old[$provider] ?? array() );
 			if ( isset( $_POST[$provider . '_sitekey'], $_POST[$provider . '_hosts'] ) ) {
@@ -202,28 +148,6 @@ class YBPCXF_Spam_Admin {
 			}
 			$data[$provider] = array( 'sitekey' => $entry['sitekey'] ?? '', 'hosts' => array_map( 'strtolower', $entry['hosts'] ?? array() ), 'secret' => $secret );
 		}
-		if ( ! empty( $data['networks'] ) ) {
-			if ( ! is_array( $data['networks'] ) || ! is_int( $data['network_expires'] ?? null ) || $data['network_expires'] <= time() ) {
-				return null;
-			}
-			$seen = array();
-			foreach ( $data['networks'] as $row ) {
-				if ( ! is_array( $row ) || ! is_string( $row['cidr'] ?? null ) || ! str_contains( $row['cidr'], '/' ) || ! self::network_valid( $row['cidr'] )
-					|| ! is_int( $row['asn'] ?? null ) || ! is_string( $row['country'] ?? null ) || ! preg_match( '/^[A-Z]{2}$/D', $row['country'] )
-					|| ! is_string( $row['provider'] ?? null ) || ! is_bool( $row['hosting'] ?? null ) || ! is_bool( $row['vpn'] ?? null ) ) {
-					return null;
-				}
-				list( $ip, $length ) = explode( '/', $row['cidr'] );
-				$packed = inet_pton( $ip );
-				$mask = str_repeat( '1', (int) $length ) . str_repeat( '0', strlen( $packed ) * 8 - (int) $length );
-				$network = $packed & pack( 'H*', implode( '', array_map( static fn( $bits ) => dechex( bindec( $bits ) ), str_split( $mask, 4 ) ) ) );
-				$key = bin2hex( $network ) . '/' . (int) $length;
-				if ( isset( $seen[$key] ) ) {
-					return null;
-				}
-				$seen[$key] = true;
-			}
-		}
 		return $data;
 	}
 
@@ -244,20 +168,46 @@ class YBPCXF_Spam_Admin {
 		$selected = isset( $_GET['form'] ) && is_string( $_GET['form'] ) ? absint( wp_unslash( $_GET['form'] ) ) : 0;
 		?><div class="wrap"><h1>Contact X Form スパム対策</h1>
 		<?php if ( isset( $_GET['saved'] ) ) : ?>
-			<div class="notice notice-info"><p><?php echo esc_html( '1' === $_GET['saved'] ? '処理しました。' : '処理できませんでした。入力値、受付状態、フォーム設定を確認してください。' ); ?></p></div>
+			<?php
+			$saved = '1' === $_GET['saved'];
+			$reason = isset( $_GET['reason'] ) && is_string( $_GET['reason'] ) ? sanitize_key( wp_unslash( $_GET['reason'] ) ) : '';
+			$messages = array(
+				'captcha_missing' => '選んだサービスに必要な設定が足りません。下の「認証サービスの設定状況」で不足項目を確認してください。',
+				'rules'           => 'フォームの設定を保存できませんでした。認証サービスを選び直してください。',
+				'site_input'      => '共通設定を保存できませんでした。許可ホスト名には https:// やパスを入れず、1行につき1件を入力してください。',
+				'form_save'       => 'フォームの保存結果を確認できませんでした。設定を開き直して確認してください。',
+				'site_save'       => '共通設定の保存結果を確認できませんでした。設定を開き直して確認してください。',
+			);
+			$tests = array(
+				'test_disabled' => '営業・勧誘への対策は無効です。チェックを入れて設定を保存してから試してください。',
+				'test_empty'  => '文面を入力してから判定を試してください。',
+				'test_review' => '判定結果：確認待ち。実際の送信なら営業・勧誘の疑いとして管理者確認待ちに入ります。',
+				'test_pass'   => '判定結果：営業・勧誘の条件に該当しません。Bot対策やCAPTCHAは、この文面テストの対象外です。',
+			);
+			$message = $tests[$reason] ?? ( $saved ? ( $reason ? '設定を保存しました。下の設定状況に保存結果が表示されています。' : '処理しました。' ) : ( $messages[$reason] ?? '処理できませんでした。対象と設定を確認してください。' ) );
+			?>
+			<div class="notice <?php echo $saved ? 'notice-success' : 'notice-error'; ?>"><p><?php echo esc_html( $message ); ?></p></div>
 		<?php endif; ?>
+		<?php $site = YBPCXF_Spam::site_settings(); ?>
+		<h2>認証サービスの設定状況</h2>
+		<ul>
+			<?php foreach ( self::captcha_providers() as $key => $label ) : ?>
+				<li><strong><?php echo esc_html( $label ); ?></strong> — <?php echo esc_html( self::captcha_status( $site[$key] ?? array(), '設定値を保存済み' ) ); ?></li>
+			<?php endforeach; ?>
+		</ul>
+		<p>設定値を保存したあと、使用するフォームでサービスを有効にし、公開フォームから試しに送信してください。</p>
 		<details>
 			<summary>どこから設定するか</summary>
 			<ul>
 				<li><strong>標準Bot対策だけ使う</strong>場合は、対象フォームを選んで「表示」を押し、「標準Bot対策」が有効か確認します。CAPTCHAは「使わない」のままで構いません。</li>
 				<li><strong>CAPTCHAを追加する</strong>場合は、サイト共通設定で使用するサービスのキーとホストを保存してから、対象フォームで同じサービスを選んで保存します。1フォームにつき1サービスを選びます。</li>
-				<li><strong>送信元や本文で条件を追加する</strong>場合は、対象フォームのルール欄を使います。別サイトからの送信を許可する場合やリバースプロキシを使う場合は、サイト共通設定の「ネットワークの詳細設定」を開きます。</li>
+				<li><strong>営業・勧誘を確認待ちにする</strong>場合は、対象フォームで「営業・勧誘を確認待ちにする」を有効にして保存します。初期設定では通常どおり受け付け、通知します。</li>
 				<li><strong>送信結果を調べる</strong>場合は、このページの「管理者確認待ち」「受付結果の確認が必要な送信」「スパム対策ログ」を見ます。</li>
 			</ul>
 		</details>
-		<h2>フォーム別設定</h2>
+		<h2>設定する場所を選ぶ</h2>
 		<form method="get"><input type="hidden" name="page" value="ybpcxf-spam">
-		<select name="form"><option value="0">サイト共通設定</option>
+		<label for="ybpcxf-spam-view">表示する設定</label> <select id="ybpcxf-spam-view" name="form"><option value="0">サイト共通設定</option>
 		<?php foreach ( get_posts( array( 'post_type' => 'ybpcxf_form', 'post_status' => array( 'publish', 'draft', 'private', 'pending' ), 'numberposts' => -1 ) ) as $item ) : ?>
 			<option value="<?php echo esc_attr( $item->ID ); ?>" <?php selected( $selected, $item->ID ); ?>><?php echo esc_html( $item->post_title ); ?></option>
 		<?php endforeach; ?>
@@ -279,12 +229,20 @@ class YBPCXF_Spam_Admin {
 		$rules = $form->get_settings()['spam_rules'] ?? array();
 		$provider = $rules['captcha'] ?? '';
 		$detailed = ! empty( $rules['detailed_log'] );
-		unset( $rules['captcha'], $rules['detailed_log'] );
+		$names = self::captcha_providers();
+		$site = YBPCXF_Spam::site_settings();
 		?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="ybpcxf_save_spam">
 			<input type="hidden" name="form_id" value="<?php echo esc_attr( $form->get_id() ); ?>">
 			<?php wp_nonce_field( 'ybpcxf_save_spam' ); ?>
+			<h2><?php echo esc_html( get_the_title( $form->get_id() ) ); ?>のスパム対策</h2>
+			<p><strong>標準Bot対策：</strong><?php echo YBPCXF_Spam::enabled( $form ) ? '有効' : '無効'; ?></p>
+			<p><strong>CAPTCHA：</strong><?php echo esc_html( isset( $names[$provider] ) ? $names[$provider] . ' — ' . self::captcha_status( $site[$provider] ?? array(), '有効（設定値を保存済み）' ) : '使わない' ); ?></p>
+			<p><a href="<?php echo esc_url( add_query_arg( 'page', 'ybpcxf-spam', admin_url( 'options-general.php' ) ) ); ?>">サイト共通設定でキーとホスト名を確認する</a></p>
+			<?php if ( 'recaptcha' === $provider ) : ?>
+				<p>reCAPTCHA v3は送信ボタンを押したときに動作します。確認画面がある場合は、最後の送信で動作します。チェックボックスは表示されません。公開フォームで試しに送信し、下のログで「Google認証：通過」などの結果を確認できます。</p>
+			<?php endif; ?>
 			<p><label><input type="checkbox" name="standard" value="1" <?php checked( YBPCXF_Spam::enabled( $form ) ); ?>> 標準Bot対策</label></p>
 			<p class="description">標準Bot対策では、ダミー欄と送信の速さによる判定、送信元の確認、連続送信の制限、同じ内容の重複判定を行います。最初から有効で、外部サービスの登録は不要です。</p>
 			<details>
@@ -304,71 +262,64 @@ class YBPCXF_Spam_Admin {
 			</select></label></p>
 			<p><label><input type="checkbox" name="detailed_log" value="1" <?php checked( $detailed ); ?>> 高度な判定結果をログに残す</label></p>
 			<p class="description">「高度な判定結果をログに残す」を有効にすると、このフォームで判定に使ったルールと結果が下のログに表示されます。</p>
+			<h3>営業・勧誘への対策</h3>
+			<p><strong>現在の設定：</strong><?php echo YBPCXF_Spam::sales_enabled( $rules ) ? '確認待ちにする' : '無効'; ?></p>
+			<p><label><input type="checkbox" name="sales_review" value="1" <?php checked( YBPCXF_Spam::sales_enabled( $rules ) ); ?>> 営業・勧誘を確認待ちにする</label></p>
+			<p class="description">SEO・MEO、広告運用、制作の営業、相互リンクなどの判定条件は組み込み済みです。有効にすると、条件に該当する送信は管理者が承認するまで受付・通知しません。通常の問い合わせも条件に該当することがあります。追加語句の入力は任意です。</p>
+			<p><strong>サイト共通の語句：</strong><?php echo YBPCXF_Spam::sales_uses_common( $rules ) ? '使う' : '使わない'; ?></p>
+			<p><label><input type="checkbox" name="sales_use_common" value="1" <?php checked( YBPCXF_Spam::sales_uses_common( $rules ) ); ?>> サイト共通の語句も使う</label></p>
+			<p><a href="<?php echo esc_url( add_query_arg( 'page', 'ybpcxf-spam', admin_url( 'options-general.php' ) ) . '#ybpcxf-common-sales' ); ?>">サイト共通の語句を管理する</a></p>
 			<details>
-				<summary>送信元・本文・入力欄のルールの書き方</summary>
-				<p>使う項目だけを下のJSON欄に入れて保存します。追加ルールが不要なら <code>{}</code> にします。下の例は必要な部分だけ使ってください。</p>
-				<dl>
-					<dt><code>deny_ips</code> / <code>allow_ips</code></dt>
-					<dd>拒否／許可するIPアドレスや範囲。例 <code>"deny_ips": ["192.0.2.10", "198.51.100.0/24"]</code>。両方に該当する場合は拒否が優先されます。</dd>
-					<dt><code>deny_words</code></dt>
-					<dd>入力に含まれていたらスパム扱いにする語句。例 <code>"deny_words": ["禁止語"]</code>。</dd>
-					<dt><code>deny_email_domains</code> / <code>deny_url_domains</code></dt>
-					<dd>メールアドレスやURLの拒否対象ドメイン。例 <code>["example.com", "*.example.net"]</code>。先頭に <code>*.</code> を付けた指定はサブドメインにも適用します。</dd>
-					<dt><code>body_rules</code></dt>
-					<dd><code>fields</code> に対象の入力欄のキー、<code>groups</code> に語句を設定します。すべてのグループでそれぞれ1語以上が見つかれば該当します。<code>decision</code> は確認待ちにする <code>REVIEW</code>、またはスパム扱いにする <code>SPAM</code> です。</dd>
-					<dt><code>input_constraints</code></dt>
-					<dd>入力欄のキーごとに、<code>min_length</code> と <code>max_length</code> で文字数を指定できます。<code>format</code> は電話番号 <code>telephone</code>、郵便番号 <code>postal</code>（分割欄は <code>postal_3</code> と <code>postal_4</code>）、ひらがな <code>hiragana</code>、カタカナ <code>katakana</code>、両方 <code>kana</code> です。</dd>
-					<dt><code>attributes</code></dt>
-					<dd>IP属性で拒否する場合に使います。先にサイト共通設定へ有効なIP属性表を登録します。指定できる項目は <code>asn</code>（整数）、<code>country</code>（国コード）、<code>provider</code>（事業者名）、<code>hosting</code> と <code>vpn</code>（<code>true</code> または <code>false</code>）です。例 <code>"attributes": {"vpn": [true]}</code>。</dd>
-					<dt><code>captcha_threshold</code></dt>
-					<dd>reCAPTCHA v3の判定基準です。0から1までで指定し、初期値は0.5です。スコアが基準を下回る送信は確認待ちになります。</dd>
-				</dl>
-				<h4>例1　特定のドメインや語句を拒否する</h4>
-				<pre><code>{
-  "deny_email_domains": ["example.net"],
-  "deny_url_domains": ["*.example.org"],
-  "deny_words": ["見本の拒否語"]
-}</code></pre>
-				<p>例の値は実際に拒否したいものへ変えてください。よく使われる語句を登録すると、通常の問い合わせも止まることがあります。</p>
-				<h4>例2　語句の組み合わせで確認待ちにする</h4>
-				<pre><code>{
-  "body_rules": [
-    {
-      "fields": ["message"],
-      "groups": [["相互リンク", "SEO"], ["ご提案", "ご案内"]],
-      "decision": "REVIEW"
-    }
-  ]
-}</code></pre>
-				<p>この例では、対象欄に前のグループから1語と、後ろのグループから1語が含まれた場合に確認待ちになります。<code>message</code> は下にある実際の入力欄のキーに置き換えてください。</p>
-				<h4>例3　入力欄の文字数と形式を指定する</h4>
-				<pre><code>{
-  "input_constraints": {
-    "message": {"min_length": 5, "max_length": 1000},
-    "phone": {"format": "telephone"}
-  }
-}</code></pre>
-				<p>例のキーはフォームにあるものへ置き換え、使わない欄は削除します。空欄を禁止するには、フォーム編集画面でその欄を必須に設定します。</p>
-				<p>すでにルールがある場合は、例の項目を既存の <code>{ }</code> の中に追加し、項目同士をカンマで区切ります。最後の項目の後ろにカンマを置かず、項目名と文字列は半角の二重引用符で囲みます。</p>
-				<p>許可IPは高度な判定を通過させます。標準Bot対策、入力チェック、連続送信の制限は引き続き適用されます。拒否IPにも該当する場合は拒否が優先されます。</p>
-				<p>このフォームで指定できる入力欄のキー：<code><?php echo esc_html( implode( ', ', array_column( $form->get_input_fields(), 'key' ) ) ); ?></code></p>
+				<summary>このフォームだけに語句を追加する</summary>
+				<p>共通の語句を使う場合は、ここに入力した語句を共通一覧に加えて判定します。</p>
+				<?php self::render_sales_terms( array( 'topics' => $rules['sales_topics'] ?? array(), 'offers' => $rules['sales_offers'] ?? array(), 'words' => $rules['sales_words'] ?? array() ) ); ?>
 			</details>
-			<label for="ybpcxf-rules">送信元・本文・入力欄の条件（JSON）。設定した条件のみ有効です。</label>
-			<p><code>{"input_constraints":{"message":{"max_length":1000}},"deny_ips":["192.0.2.0/24"],"deny_words":["禁止語"],"deny_email_domains":["example.test"],"deny_url_domains":["*.example.test"],"allow_ips":[],"attributes":{"country":["XX"]},"body_rules":[{"fields":["message"],"groups":[["相互リンク","SEO"],["提案"]],"decision":"REVIEW"}]}</code></p>
-			<textarea class="large-text code" rows="9" id="ybpcxf-rules" name="rules"><?php echo esc_textarea( wp_json_encode( (object) $rules, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ) ); ?></textarea>
-			<?php submit_button(); ?>
+			<?php submit_button( 'このフォームの設定を保存' ); ?>
+		</form>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="ybpcxf_save_spam">
+			<input type="hidden" name="form_id" value="<?php echo esc_attr( $form->get_id() ); ?>">
+			<input type="hidden" name="test_sales" value="1">
+			<?php wp_nonce_field( 'ybpcxf_save_spam' ); ?>
+			<h3>営業・勧誘の判定を試す</h3>
+			<p class="description">保存済みの設定で、入力した文面を判定します。受付・メール送信・文面の保存は行いません。</p>
+			<p><label>試したい文面<br><textarea class="large-text" name="sales_sample" rows="4" required maxlength="10000" placeholder="例：SEO対策サービスのご提案です。"></textarea></label></p>
+			<?php submit_button( '判定を試す', 'secondary' ); ?>
 		</form>
 		<?php
 	}
 
+	private static function render_sales_terms( $terms ) {
+		$labels = array(
+			'topics' => '営業の話題',
+			'offers' => '勧誘によく使われる言い回し',
+			'words'  => '単独で確認待ちにする語句（任意）',
+		);
+		?>
+		<p>同じ入力欄に「営業の話題」と「勧誘の言い回し」が1語ずつあれば対象になります。「単独で確認待ちにする語句」は、1語だけで対象になります。</p>
+		<?php foreach ( $labels as $key => $label ) : ?>
+			<p><label><?php echo esc_html( $label ); ?>（1行に1語）<br>
+				<textarea class="large-text" rows="5" name="<?php echo esc_attr( 'sales_' . $key ); ?>"><?php echo esc_textarea( implode( "\n", $terms[$key] ) ); ?></textarea></label></p>
+		<?php endforeach;
+	}
+
 	private static function render_site_config() {
 		$site = YBPCXF_Spam::site_settings();
-		$network = array_diff_key( $site, array( 'turnstile' => true, 'recaptcha' => true ) );
 		?>
+		<h2 id="ybpcxf-common-sales">営業・勧誘の共通語句</h2>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="ybpcxf_save_spam">
+			<input type="hidden" name="save_common_sales" value="1">
+			<?php wp_nonce_field( 'ybpcxf_save_spam' ); ?>
+			<p>ここで保存した一覧を、共通語句を使う設定のフォームで共有します。確認待ちへの振り分けは、各フォームで有効にした場合に行います。</p>
+			<?php self::render_sales_terms( YBPCXF_Spam::common_sales_terms() ); ?>
+			<?php submit_button( '共通語句を保存' ); ?>
+		</form>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="ybpcxf_save_spam">
 			<?php wp_nonce_field( 'ybpcxf_save_spam' ); ?>
-			<h3>CAPTCHAを設定する</h3>
+			<h2>CAPTCHAを設定する</h2>
+			<p>使うサービス名をクリックすると入力欄が開きます。</p>
 			<ol>
 				<li>使うサービスで発行したサイトキーと秘密キーを入力します。</li>
 				<li>フォームを表示するホスト名を入力し、下の「共通設定を保存」を押します。</li>
@@ -376,8 +327,9 @@ class YBPCXF_Spam_Admin {
 			</ol>
 			<?php foreach ( array( 'turnstile' => 'Turnstile', 'recaptcha' => 'reCAPTCHA v3' ) as $provider => $label ) : ?>
 				<?php $entry = $site[$provider] ?? array(); ?>
-				<fieldset>
-					<legend><strong><?php echo esc_html( $label ); ?></strong></legend>
+				<details>
+					<summary><strong><?php echo esc_html( $label ); ?></strong> — <?php echo esc_html( self::captcha_status( $entry, '設定値を保存済み' ) ); ?></summary>
+					<fieldset aria-label="<?php echo esc_attr( $label ); ?>">
 					<?php if ( 'turnstile' === $provider ) : ?>
 						<p><a href="https://dash.cloudflare.com/?to=/:account/turnstile" target="_blank" rel="noopener noreferrer">CloudflareでTurnstileを設定（別タブ）</a> → 「Add widget」でフォームを表示するホスト名を登録し、モードは「Managed」を選んで作成します。発行された2つのキーを下に入力します。</p>
 						<p class="description"><a href="https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/" target="_blank" rel="noopener noreferrer">公式の設定手順（別タブ）</a></p>
@@ -397,7 +349,8 @@ class YBPCXF_Spam_Admin {
 					<p><label>許可ホスト名（1行に1件）<br>
 						<textarea class="regular-text" rows="3" name="<?php echo esc_attr( $provider . '_hosts' ); ?>" placeholder="example.com"><?php echo esc_textarea( implode( "\n", $entry['hosts'] ?? array() ) ); ?></textarea></label></p>
 					<p class="description">https:// やページのパスを付けず、example.com のように入力します。</p>
-				</fieldset>
+					</fieldset>
+				</details>
 			<?php endforeach; ?>
 			<details>
 				<summary>CAPTCHAを有効にした後の確認と、うまくいかないとき</summary>
@@ -413,26 +366,6 @@ class YBPCXF_Spam_Admin {
 					<li><strong>キーを変えたあとに送れなくなった</strong>場合は、サイトキーと秘密キーが同じ登録から取得した組み合わせか、サービスを取り違えていないか確認します。</li>
 					<li><strong>一時的にCAPTCHAを止めたい</strong>場合は、対象フォームのCAPTCHAを「使わない」にして保存します。標準Bot対策はフォーム別に設定できます。</li>
 				</ul>
-			</details>
-			<details>
-				<summary>ネットワークの詳細設定</summary>
-				<p>別サイトからの送信を許可する場合や、信頼できるリバースプロキシ・IP属性表を使う場合に設定します。使わない項目は省略できます。</p>
-				<ul>
-					<li><code>origins</code> は送信を許可するサイトのオリジンです。例 <code>["https://example.com"]</code>。ページのパスは付けません。</li>
-					<li><code>proxies</code> は転送ヘッダーを信頼するプロキシのIPまたはIP範囲です。例 <code>["192.0.2.0/24"]</code>。</li>
-					<li><code>networks</code> はIP属性の一覧です。各行に <code>cidr</code>、<code>asn</code>、<code>country</code>、<code>provider</code>、<code>hosting</code>、<code>vpn</code> を指定します。有効期限は将来日時のUNIX秒を <code>network_expires</code> に指定します。</li>
-				</ul>
-				<p>IP属性表は、送信元のIPをASN・国・事業者・ホスティング・VPNの条件で判定するときに使います。登録した表に含まれないIPや、有効期限が過ぎた表では属性が不明となり、確認待ちになります。</p>
-				<p>表の書式例。下の値は書き方の見本です。実際のIP範囲・属性・有効期限を指定してください。</p>
-				<pre><code>{
-  "networks": [
-    {"cidr":"192.0.2.0/24","asn":64500,"country":"JP","provider":"事業者名","hosting":true,"vpn":false}
-  ],
-  "network_expires": <?php echo esc_html( (string) ( time() + 86400 ) ); ?>
-}</code></pre>
-				<p>フォーム別設定の <code>attributes</code> に条件を指定して初めて、この表による判定が有効になります。複数のIP範囲に当てはまる場合は、より狭い範囲が優先されます。</p>
-				<label for="ybpcxf-site">許可Origin、信頼プロキシ、IP属性表（JSON）</label>
-				<textarea class="large-text code" rows="8" id="ybpcxf-site" name="site"><?php echo esc_textarea( wp_json_encode( (object) $network, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ) ); ?></textarea>
 			</details>
 			<?php submit_button( '共通設定を保存' ); ?>
 		</form>
@@ -479,11 +412,18 @@ class YBPCXF_Spam_Admin {
 			echo '<p>スパム対策の保存先を作成できませんでした。</p>';
 			return;
 		}
-		echo '<p>主な理由は、<code>bot_signal</code>（標準Bot判定）、<code>origin_mismatch</code>（許可されていない送信元サイト）、<code>advanced_spam</code>（追加ルールでスパム判定）です。ログの保持期間は7日です。</p>';
+		echo '<p>主な理由は、<code>bot_signal</code>（標準Bot判定）、<code>origin_mismatch</code>（許可されていない送信元サイト）、<code>advanced_spam</code>（追加ルールでスパム判定）、<code>sales_review</code>（営業・勧誘の疑い）です。ログの保持期間は7日です。</p>';
 		echo '<table class="widefat striped"><thead><tr><th>日時</th><th>フォーム</th><th>理由</th><th>送信元の識別値</th><th>判定結果</th></tr></thead><tbody>';
+		$captcha_labels = array(
+			'recaptcha_pass'             => 'Google認証：通過',
+			'recaptcha_review'           => 'Google認証：判定スコアが低く確認待ち',
+			'recaptcha_spam'             => 'Google認証：ホスト名または操作が不一致',
+			'recaptcha_captcha_required' => 'Google認証：認証結果なし、無効、または期限切れ',
+			'recaptcha_temp_error'       => 'Google認証：キーの設定、通信、またはGoogleの応答を確認',
+		);
 		foreach ( YBPCXF_Spam_Storage::diagnostic_list() as $row ) {
 			echo '<tr><td>' . esc_html( wp_date( 'Y-m-d H:i:s', (int) $row['created'] ) ) . '</td><td>' . esc_html( $row['form_id'] )
-				. '</td><td>' . esc_html( $row['status'] ) . '</td><td>' . esc_html( $row['source_hash'] ) . '</td><td>'
+				. '</td><td>' . esc_html( $captcha_labels[$row['status']] ?? $row['status'] ) . '</td><td>' . esc_html( $row['source_hash'] ) . '</td><td>'
 				. esc_html( '[]' === $row['details'] ? '' : $row['details'] ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
@@ -513,7 +453,12 @@ class YBPCXF_Spam_Admin {
 			?>
 			<details><summary><?php echo esc_html( '#' . $row['id'] . ' / ' . get_the_title( (int) $row['form_id'] ) . ' / ' . wp_date( 'Y-m-d H:i', (int) $row['created'] ) ); ?></summary>
 				<p><?php echo esc_html( implode( ', ', $details['rules'] ?? array() ) ); ?></p>
-				<pre><?php echo esc_html( wp_json_encode( $details['values'] ?? array(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ) ); ?></pre>
+				<dl>
+					<?php foreach ( $details['values'] ?? array() as $name => $value ) : ?>
+						<dt><strong><?php echo esc_html( $name ); ?></strong></dt>
+						<dd><?php echo nl2br( esc_html( is_array( $value ) ? implode( ', ', array_map( static fn( $part ) => is_scalar( $part ) ? (string) $part : '', $value ) ) : (string) $value ) ); ?></dd>
+					<?php endforeach; ?>
+				</dl>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="ybpcxf_review_submission">
 					<input type="hidden" name="review_page" value="<?php echo esc_attr( $result['page'] ); ?>">

@@ -2,9 +2,9 @@
 Contributors: minin4728
 Tags: contact form, form builder, confirmation, shortcode, email
 Requires at least: 6.7
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.1.1
+Stable tag: 1.1.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,6 +140,15 @@ See `docs/addon-api.md` in the plugin package for examples.
 All JavaScript files included with this plugin are the human-readable source files used directly by WordPress. They are not generated or minified, and no build step is required to reproduce the distributed JavaScript.
 
 == Changelog ==
+
+= 1.1.4 =
+
+* Tested with WordPress 7.2 RC3. Fixes fallback layout values for older forms.
+
+* Includes built-in sales-message rules. Manage prefilled terms once per site and add form-specific terms. Forms can use both lists together and preview their saved rules. Moderation is opt-in.
+* Shows CAPTCHA setup status and removes JSON editors from the spam settings screens.
+
+* Shows progress and recoverable errors for CAPTCHA and records server verification results.
 
 = 1.1.1 =
 

@@ -432,6 +432,11 @@ class YBPCXF_Public {
 		$details = $receipt['details'];
 		$trace = array();
 		$decision = ! empty( $details['started'] ) ? 'PASS' : YBPCXF_Spam::evaluate( $form, $values, $source, self::posted_text( 'ybpcxf_captcha_token' ), $trace );
+		foreach ( $trace as $rule ) {
+			if ( 0 === strpos( $rule, 'recaptcha_' ) || 0 === strpos( $rule, 'turnstile_' ) ) {
+				YBPCXF_Spam_Storage::log( $id, $rule, '' );
+			}
+		}
 		if ( ! empty( $form->get_settings()['spam_rules']['detailed_log'] ) ) {
 			YBPCXF_Spam_Storage::log( $id, 'advanced_result', $source_hash, array( 'result' => $decision, 'rules' => $trace ) );
 		}
@@ -618,9 +623,21 @@ class YBPCXF_Public {
 		if ( $input && YBPCXF_Spam::enabled( $form ) ) {
 			echo '<input type="hidden" name="ybpcxf_elapsed_ms" value="">';
 		}
-		$provider = $final ? YBPCXF_Spam::captcha_provider( $form ) : '';
-		if ( $provider ) {
-			$config = YBPCXF_Spam::site_settings()[$provider] ?? array();
+		$provider = YBPCXF_Spam::captcha_provider( $form );
+		if ( ! $provider ) {
+			return;
+		}
+		$config = YBPCXF_Spam::site_settings()[$provider] ?? array();
+		$label = 'recaptcha' === $provider ? 'Google reCAPTCHA v3' : 'Cloudflare Turnstile';
+		$is_japanese = 'ja' === substr( determine_locale(), 0, 2 );
+		$ready = ! empty( $config['sitekey'] ) && ! empty( $config['secret'] ) && ! empty( $config['hosts'] );
+		if ( $ready ) {
+			$status = $is_japanese ? $label . ' による認証を最後の送信時に行います。' : $label . ' will verify the final submission.';
+		} else {
+			$status = $is_japanese ? '送信前の認証を利用できません。サイトの管理者にお問い合わせください。' : 'Verification is unavailable. Please contact the site administrator.';
+		}
+		echo '<p class="ybpcxf-captcha-status">' . esc_html( $status ) . '</p>';
+		if ( $final ) {
 			echo '<div data-ybpcxf-captcha="' . esc_attr( $provider ) . '" data-sitekey="' . esc_attr( $config['sitekey'] ?? '' ) . '" aria-live="polite"></div>';
 			echo '<div data-ybpcxf-verification-message="1" role="status">' . esc_html__( 'Verification requires JavaScript.', 'ybp-cx-form' ) . '</div>';
 			echo '<input type="hidden" name="ybpcxf_captcha_token" value="">';
@@ -824,6 +841,8 @@ class YBPCXF_Public {
 					'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
 					'ajaxAction'   => 'ybpcxf_process_form',
 					'errorMessage' => __( 'The request could not be completed. Please try again.', 'ybp-cx-form' ),
+					'captchaChecking' => 'ja' === substr( determine_locale(), 0, 2 ) ? '送信前の認証を確認しています…' : 'Verifying your submission…',
+					'captchaFailed'   => 'ja' === substr( determine_locale(), 0, 2 ) ? '送信前の認証が完了しませんでした。ページを開き直して、もう一度お試しください。' : 'Verification did not complete. Please reload the page and try again.',
 				)
 			);
 			self::$localized = true;
@@ -1306,7 +1325,7 @@ class YBPCXF_Public {
 	private static function render_field( YBPCXF_Form $form, $field, $values, $errors, $reserve_hidden_label = '' ) {
 		$type  = sanitize_key( $field['type'] ?? 'text' );
 		$key   = sanitize_key( $field['key'] ?? '' );
-		$width = in_array( (string) ( $field['width'] ?? '100' ), array( '100', '75', '66', '50', '33', '25' ), true ) ? (string) $field['width'] : '100';
+		$width = in_array( (string) ( $field['width'] ?? '100' ), array( '100', '75', '66', '50', '33', '25' ), true ) ? (string) ( $field['width'] ?? '100' ) : '100';
 		$types = YBPCXF_Field_Types::get_all();
 		if ( ! isset( $types[ $type ] ) ) {
 			return;
@@ -1340,7 +1359,7 @@ class YBPCXF_Public {
 		$type           = sanitize_key( $field['type'] ?? 'text' );
 		$key            = sanitize_key( $field['key'] ?? '' );
 		$label          = (string) ( $field['label'] ?? '' );
-		$label_position = in_array( (string) ( $field['label_position'] ?? 'top' ), array( 'top', 'left', 'hidden' ), true ) ? (string) $field['label_position'] : 'top';
+		$label_position = in_array( (string) ( $field['label_position'] ?? 'top' ), array( 'top', 'left', 'hidden' ), true ) ? (string) ( $field['label_position'] ?? 'top' ) : 'top';
 		$placeholder    = (string) ( $field['placeholder'] ?? '' );
 		$description    = (string) ( $field['description'] ?? '' );
 		$required       = ! empty( $field['required'] );

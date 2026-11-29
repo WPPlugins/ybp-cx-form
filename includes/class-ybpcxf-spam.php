@@ -174,9 +174,6 @@ class YBPCXF_Spam {
 	public static function evaluate( $form, $values, $source, $token, &$trace = null ) {
 		$trace = array();
 		$rules = $form->get_settings()['spam_rules'] ?? array();
-		if ( empty( $rules ) ) {
-			return 'PASS';
-		}
 		if ( self::network_match( $source, $rules['deny_ips'] ?? array() ) ) {
 			$trace[] = 'deny_ips';
 			return 'SPAM';
@@ -244,6 +241,10 @@ class YBPCXF_Spam {
 				}
 			}
 		}
+		if ( self::sales_match( $text, $rules ) ) {
+			$result = 'REVIEW';
+			$trace[] = 'sales_review';
+		}
 		foreach ( $rules['body_rules'] ?? array() as $rule_id => $rule ) {
 			$fields = array_intersect_key( $text, array_flip( $rule['fields'] ) );
 			$matched = true;
@@ -271,6 +272,64 @@ class YBPCXF_Spam {
 			}
 		}
 		return $result;
+	}
+
+	public static function sales_enabled( $rules ) {
+		return ! empty( $rules['sales_review'] );
+	}
+
+	public static function common_sales_terms() {
+		$stored = get_option( 'ybpcxf_sales_terms', array() );
+		$stored = is_array( $stored ) ? $stored : array();
+		return array(
+			'offers' => $stored['sales_offers'] ?? array(
+				'ご提案', 'ご案内', 'ご紹介させて', '営業のご連絡', 'お問い合わせさせて',
+				'お打ち合わせ', 'お取引のご相談', 'しませんか', 'いただけませんか', 'ご検討いただけ',
+			),
+			'words'  => $stored['sales_words'] ?? array(),
+			'topics' => $stored['sales_topics'] ?? array(
+				'SEO対策', 'MEO対策', '集客支援', '営業代行', '広告運用', '相互リンク',
+				'被リンク', 'ウェブ制作', 'Web制作', 'ホームページ制作', '掲載のご依頼',
+				'業務提携', '弊社サイト', '弊社サービス', '貴サイトへの掲載',
+			),
+		);
+	}
+
+	public static function sales_uses_common( $rules ) {
+		return ! array_key_exists( 'sales_use_common', $rules ) || ! empty( $rules['sales_use_common'] );
+	}
+
+	public static function sales_terms( $rules ) {
+		$common = self::sales_uses_common( $rules ) ? self::common_sales_terms() : array();
+		$terms = array();
+		foreach ( array( 'offers', 'topics', 'words' ) as $group ) {
+			$terms[$group] = array_values( array_unique( array_merge( $common[$group] ?? array(), $rules['sales_' . $group] ?? array() ) ) );
+		}
+		return $terms;
+	}
+
+	private static function contains_sales_term( $text, $terms ) {
+		foreach ( $terms as $term ) {
+			if ( '' !== $term && str_contains( $text, self::fold( $term ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public static function sales_match( $values, $rules ) {
+		if ( ! self::sales_enabled( $rules ) ) {
+			return false;
+		}
+		$terms = self::sales_terms( $rules );
+		foreach ( $values as $value ) {
+			$text = self::fold( $value );
+			if ( self::contains_sales_term( $text, $terms['words'] )
+				|| ( self::contains_sales_term( $text, $terms['offers'] ) && self::contains_sales_term( $text, $terms['topics'] ) ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static function network_attributes( $source ) {

@@ -90,7 +90,7 @@
 		return loadProvider(provider, key).then(function () {
 			return new Promise(function (resolve, reject) {
 				var widget;
-				var timeout = window.setTimeout(failed, 120000);
+				var timeout = window.setTimeout(failed, provider === 'recaptcha' ? 12000 : 120000);
 				function finish(callback, value) {
 					window.clearTimeout(timeout);
 					if (widget !== undefined) {
@@ -105,7 +105,13 @@
 				try {
 					if (provider === 'recaptcha') {
 						window.grecaptcha.ready(function () {
-							window.grecaptcha.execute(key, { action: 'ybpcxf_send' }).then(function (token) {
+							Promise.resolve().then(function () {
+								return window.grecaptcha.execute(key, { action: 'ybpcxf_send' });
+							}).then(function (token) {
+								if (typeof token !== 'string' || !token) {
+									failed();
+									return;
+								}
 								finish(resolve, token);
 							}, failed);
 						});
@@ -150,7 +156,8 @@
 		verifying.add(form);
 		var message = form.querySelector('[data-ybpcxf-verification-message]');
 		if (message) {
-			message.hidden = true;
+			message.textContent = config.captchaChecking || 'Verifying your submission…';
+			message.hidden = false;
 		}
 		if (button) {
 			button.disabled = true;
@@ -178,7 +185,7 @@
 			}
 		}).catch(function () {
 			if (message) {
-				message.textContent = config.errorMessage || 'Verification failed.';
+				message.textContent = config.captchaFailed || 'Verification did not complete. Please reload the page and try again.';
 				message.hidden = false;
 			}
 		}).finally(function () {
