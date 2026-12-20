@@ -100,10 +100,7 @@ class YBPCXF_Spam {
 		return $source ? YBPCXF_Spam_Storage::hash( 'source', $source ) : '';
 	}
 
-	public static function bot_signal( $form, $raw, $milliseconds ) {
-		if ( ! is_string( $milliseconds ) || ! preg_match( '/^[0-9]{1,3}$/D', $milliseconds ) || (int) $milliseconds >= 800 ) {
-			return false;
-		}
+	public static function honeypot_entered( $form, $raw ) {
 		$known = array_column( $form->get_input_fields(), 'key' );
 		$extensions = apply_filters( 'ybpcxf_spam_extension_fields', array(), $form );
 		if ( is_array( $extensions ) ) {

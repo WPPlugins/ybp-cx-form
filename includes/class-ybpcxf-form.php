@@ -167,7 +167,6 @@ class YBPCXF_Form {
 			'admin_content_type'     => 'text',
 			'admin_subject'          => '[{Site name|site_name}] {Form name|form_title}',
 			'admin_body'             => __( "A form was submitted from the website.\n\n{All entered fields|all_fields}", 'ybp-cx-form' ),
-			'autoreply_enabled'      => 0,
 			'autoreply_to_field'     => 'email',
 			'autoreply_from_name'    => $from_name,
 			'autoreply_from_email'   => $from_email,
@@ -205,9 +204,6 @@ class YBPCXF_Form {
 			if ( '' === trim( (string) ( $this->settings[ $mail_key ] ?? '' ) ) && isset( $defaults[ $mail_key ] ) ) {
 				$this->settings[ $mail_key ] = $defaults[ $mail_key ];
 			}
-		}
-		if ( '' === trim( (string) ( $this->settings['autoreply_to_field'] ?? '' ) ) ) {
-			$this->settings['autoreply_to_field'] = 'email';
 		}
 
 		$this->settings = apply_filters( 'ybpcxf_form_settings', $this->settings, $this->id );

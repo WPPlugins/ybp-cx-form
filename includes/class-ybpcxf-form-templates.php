@@ -72,7 +72,6 @@ class YBPCXF_Form_Templates {
 					self::custom_field( 'textarea', 'remarks', __( 'Notes', 'ybp-cx-form' ) ),
 				),
 				'settings'    => array(
-					'autoreply_enabled' => 1,
 				),
 			)
 		);
@@ -100,7 +99,6 @@ class YBPCXF_Form_Templates {
 					self::custom_field( 'textarea', 'remarks', __( 'Notes', 'ybp-cx-form' ) ),
 				),
 				'settings'    => array(
-					'autoreply_enabled' => 1,
 				),
 			)
 		);
@@ -120,7 +118,6 @@ class YBPCXF_Form_Templates {
 					self::custom_field( 'textarea', 'remarks', __( 'Notes', 'ybp-cx-form' ) ),
 				),
 				'settings'    => array(
-					'autoreply_enabled' => 1,
 				),
 			)
 		);
@@ -394,7 +391,6 @@ class YBPCXF_Form_Templates {
 
 	private static function contact_settings() {
 		return array(
-			'autoreply_enabled'  => 1,
 			'confirm_html'       => '<section class="ybpcxf-confirmation"><h2>' . esc_html__( 'Confirm your inquiry', 'ybp-cx-form' ) . '</h2><p>' . esc_html__( 'Please review the information below. If everything is correct, click the Send button.', 'ybp-cx-form' ) . '</p><div class="ybpcxf-confirmation-fields">{confirmation_fields}</div><div class="ybpcxf-actions ybpcxf-confirmation-actions">{back_button}{send_button}</div></section>',
 			'thanks_html'        => '<section class="ybpcxf-thanks"><h2>' . esc_html__( 'Thank you for contacting us', 'ybp-cx-form' ) . '</h2><p>' . esc_html__( 'We have received your inquiry.', 'ybp-cx-form' ) . '</p><p>' . esc_html__( 'A confirmation email has been sent to the email address you entered.', 'ybp-cx-form' ) . '</p><p>' . esc_html__( 'We will review your message and respond in due course.', 'ybp-cx-form' ) . '</p><p>' . esc_html__( 'If you do not receive the confirmation email, please check the email address you entered and your spam folder.', 'ybp-cx-form' ) . '</p><div class="ybpcxf-actions ybpcxf-thanks-actions">{back_to_form}</div></section>',
 			'admin_subject'      => __( '[Inquiry] {Form name|form_title}', 'ybp-cx-form' ),

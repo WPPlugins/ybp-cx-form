@@ -3,7 +3,7 @@
  * Plugin Name: YBP CX Form
  * Plugin URI:  https://your-best-partner.site/for-it-solution/
  * Description: Build flexible WordPress forms that can be used as form pages, shortcodes, or both.
- * Version:     1.1.4
+ * Version:     1.1.6
  * Author:      minin4728
  * License:     GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'YBPCXF_VERSION', '1.1.4' );
+define( 'YBPCXF_VERSION', '1.1.6' );
 define( 'YBPCXF_SUBMISSION_API_VERSION', 1 );
 define( 'YBPCXF_FILE', __FILE__ );
 define( 'YBPCXF_DIR', plugin_dir_path( __FILE__ ) );
@@ -33,6 +33,7 @@ require_once YBPCXF_DIR . 'includes/class-ybpcxf-form.php';
 require_once YBPCXF_DIR . 'includes/class-ybpcxf-layout-migrator.php';
 require_once YBPCXF_DIR . 'includes/class-ybpcxf-mailer.php';
 require_once YBPCXF_DIR . 'includes/class-ybpcxf-spam-storage.php';
+require_once YBPCXF_DIR . 'includes/class-ybpcxf-pending-report.php';
 require_once YBPCXF_DIR . 'includes/class-ybpcxf-spam.php';
 require_once YBPCXF_DIR . 'admin/class-ybpcxf-spam-admin.php';
 require_once YBPCXF_DIR . 'includes/class-ybpcxf-post-type.php';

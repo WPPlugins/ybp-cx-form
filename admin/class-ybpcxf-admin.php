@@ -755,7 +755,7 @@ class YBPCXF_Admin {
 					<tr><th scope="row"><label for="ybpcxf-default-from-name"><?php esc_html_e( 'Default sender name', 'ybp-cx-form' ); ?></label></th><td><input id="ybpcxf-default-from-name" class="regular-text" type="text" name="mail_defaults[from_name]" value="<?php echo esc_attr( $settings['from_name'] ); ?>"></td></tr>
 					<tr><th scope="row"><label for="ybpcxf-default-from-email"><?php esc_html_e( 'Default sender email', 'ybp-cx-form' ); ?></label></th><td><input id="ybpcxf-default-from-email" class="regular-text" type="email" name="mail_defaults[from_email]" value="<?php echo esc_attr( $settings['from_email'] ); ?>"></td></tr>
 					<tr><th scope="row"><label for="ybpcxf-default-reply-to"><?php esc_html_e( 'Default reply-to email', 'ybp-cx-form' ); ?></label></th><td><input id="ybpcxf-default-reply-to" class="regular-text" type="email" name="mail_defaults[reply_to_email]" value="<?php echo esc_attr( $settings['reply_to_email'] ); ?>"></td></tr>
-					<tr><th scope="row"><label for="ybpcxf-test-sender-email">テスト用 フォーム送信者メールアドレス</label></th><td><input id="ybpcxf-test-sender-email" class="regular-text" type="email" name="mail_defaults[test_sender_email]" value="<?php echo esc_attr( $settings['test_sender_email'] ?? '' ); ?>"><p class="description">自動返信のテスト時に、フォームを送信した利用者役として受信確認するメールアドレスです。</p></td></tr>
+					<tr><th scope="row"><label for="ybpcxf-test-sender-email">テスト用 フォーム送信者メールアドレス</label></th><td><input id="ybpcxf-test-sender-email" class="regular-text" type="email" name="mail_defaults[test_sender_email]" value="<?php echo esc_attr( $settings['test_sender_email'] ?? '' ); ?>"><p class="description">フォーム入力先へのメールのテスト時に、フォームを送信した利用者役として受信確認するメールアドレスです。</p></td></tr>
 				</table>
 				<?php submit_button(); ?>
 			</form>
@@ -1488,9 +1488,8 @@ class YBPCXF_Admin {
 				<p><label><?php esc_html_e( 'Body', 'ybp-cx-form' ); ?><br><textarea class="widefat ybpcxf-mail-template" rows="12" name="ybpcxf_settings[admin_body]"><?php echo esc_textarea( $settings['admin_body'] ); ?></textarea></label></p>
 			</section>
 			<section>
-				<h3><?php esc_html_e( 'Automatic reply to sender', 'ybp-cx-form' ); ?></h3>
-				<label><input type="checkbox" name="ybpcxf_settings[autoreply_enabled]" value="1" <?php checked( ! empty( $settings['autoreply_enabled'] ) ); ?>> <?php esc_html_e( 'Send an automatic reply', 'ybp-cx-form' ); ?></label>
-				<p><label><?php esc_html_e( 'Send to email field', 'ybp-cx-form' ); ?><br><?php self::email_field_select( 'autoreply_to_field', $settings['autoreply_to_field'], $email_fields, __( 'Select an email field', 'ybp-cx-form' ) ); ?></label></p>
+				<h3><?php echo esc_html( 'フォーム入力先へのメール' ); ?></h3>
+				<p><?php echo esc_html( 'フォームのメールアドレス欄に入力された宛先へ送信します。' ); ?></p>
 				<?php self::mail_text_input( 'autoreply_from_name', __( 'From name', 'ybp-cx-form' ), $settings['autoreply_from_name'], '' ); ?>
 				<?php self::mail_text_input( 'autoreply_from_email', __( 'From email', 'ybp-cx-form' ), $settings['autoreply_from_email'], '' ); ?>
 				<?php self::mail_text_input( 'autoreply_reply_to', __( 'Reply-To email', 'ybp-cx-form' ), $settings['autoreply_reply_to'], '' ); ?>
@@ -1620,7 +1619,7 @@ class YBPCXF_Admin {
 		// Settings are sanitized by sanitize_settings() before storage.
 		$settings = isset( $_POST['ybpcxf_settings'] ) && is_array( $_POST['ybpcxf_settings'] ) ? wp_unslash( $_POST['ybpcxf_settings'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$existing = get_post_meta( $post_id, '_ybpcxf_settings', true );
-		$protected = is_array( $existing ) ? array_intersect_key( $existing, array( 'spam_standard_enabled' => true, 'spam_rules' => true ) ) : array();
+		$protected = is_array( $existing ) ? array_intersect_key( $existing, array( 'spam_standard_enabled' => true, 'spam_rules' => true, 'autoreply_to_field' => true ) ) : array();
 		update_post_meta( $post_id, '_ybpcxf_settings', self::sanitize_settings( $settings ) + $protected );
 
 		$is_new_form = isset( $_POST['ybpcxf_is_new_form'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['ybpcxf_is_new_form'] ) );
@@ -1840,8 +1839,6 @@ class YBPCXF_Admin {
 		$clean['admin_content_type']     = 'html' === ( $settings['admin_content_type'] ?? 'text' ) ? 'html' : 'text';
 		$clean['admin_subject']          = sanitize_text_field( $settings['admin_subject'] ?? '' );
 		$clean['admin_body']             = 'html' === $clean['admin_content_type'] ? wp_kses_post( $settings['admin_body'] ?? '' ) : sanitize_textarea_field( $settings['admin_body'] ?? '' );
-		$clean['autoreply_enabled']      = ! empty( $settings['autoreply_enabled'] ) ? 1 : 0;
-		$clean['autoreply_to_field']     = sanitize_key( $settings['autoreply_to_field'] ?? '' );
 		$clean['autoreply_from_name']    = sanitize_text_field( $settings['autoreply_from_name'] ?? '' );
 		$clean['autoreply_from_email']   = sanitize_email( $settings['autoreply_from_email'] ?? '' );
 		$clean['autoreply_reply_to']     = sanitize_email( $settings['autoreply_reply_to'] ?? '' );

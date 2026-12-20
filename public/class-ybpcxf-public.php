@@ -133,6 +133,7 @@ class YBPCXF_Public {
 			return;
 		}
 
+		$honeypot_entered = false;
 		if ( 'submit' === $action ) {
 			$raw = $_POST['ybpcxf_field'] ?? array();
 			if ( ! is_array( $raw ) ) {
@@ -140,13 +141,8 @@ class YBPCXF_Public {
 				return;
 			}
 			$raw = wp_unslash( $raw );
-			if ( ! $test && $standard && YBPCXF_Spam::bot_signal( $form, $raw, self::posted_text( 'ybpcxf_elapsed_ms' ) ) ) {
-				if ( YBPCXF_Spam_Storage::install() ) {
-					YBPCXF_Spam_Storage::log( $form_id, 'bot_signal', YBPCXF_Spam::source_hash( YBPCXF_Spam::source() ) );
-				}
-				self::quiet_response( $ajax, $form, $instance, $return );
-				return;
-			}
+			// Carry the observation through confirmation; the final send classifies it.
+			$honeypot_entered = ! $test && $standard && YBPCXF_Spam::honeypot_entered( $form, $raw );
 		} else {
 			$raw = self::decode_payload( self::posted_text( 'ybpcxf_payload' ), self::posted_text( 'ybpcxf_signature' ), $form_id, $token );
 			if ( false === $raw ) {
@@ -154,6 +150,8 @@ class YBPCXF_Public {
 				self::stage_response( $ajax, $form, $state );
 				return;
 			}
+			$honeypot_entered = true === ( $raw['__ybpcxf_honeypot_observation_v1'] ?? false );
+			unset( $raw['__ybpcxf_honeypot_observation_v1'] );
 			if ( 'edit' === $action ) {
 				$state['values'] = $raw;
 				self::stage_response( $ajax, $form, $state );
@@ -171,14 +169,14 @@ class YBPCXF_Public {
 		}
 		if ( 'submit' === $action && ! empty( $form->get_settings()['confirmation_enabled'] ) ) {
 			$state['mode'] = 'confirm';
-			$state += self::encode_payload( $state['values'], $form_id, $token );
+			$state += self::encode_payload( $state['values'], $form_id, $token, $honeypot_entered );
 			self::stage_response( $ajax, $form, $state );
 			return;
 		}
 		if ( $ajax ) {
-			self::ajax_send_submission( $form, $state['values'], $return, $token, $instance );
+			self::ajax_send_submission( $form, $state['values'], $return, $token, $instance, $honeypot_entered );
 		} else {
-			self::send_and_redirect( $form, $state['values'], $return, $token, $instance );
+			self::send_and_redirect( $form, $state['values'], $return, $token, $instance, $honeypot_entered );
 		}
 	}
 
@@ -212,8 +210,8 @@ class YBPCXF_Public {
 			. '</p><a href="' . esc_url( self::validated_return_url( $form, $return_url ) ) . '">' . esc_html__( 'Back to form', 'ybp-cx-form' ) . '</a></div></div>';
 	}
 
-	private static function ajax_send_submission( YBPCXF_Form $form, $values, $return_url, $submission_token, $instance_id ) {
-		$result = self::send_submission( $form, $values, $submission_token );
+	private static function ajax_send_submission( YBPCXF_Form $form, $values, $return_url, $submission_token, $instance_id, $honeypot_entered ) {
+		$result = self::send_submission( $form, $values, $submission_token, $honeypot_entered );
 		if ( ! empty( $result['quiet'] ) ) {
 			self::quiet_response( true, $form, $instance_id, $return_url );
 			return;
@@ -389,7 +387,8 @@ class YBPCXF_Public {
 		return '';
 	}
 
-	private static function send_submission( YBPCXF_Form $form, $values, $submission_token ) {
+	private static function send_submission( YBPCXF_Form $form, $values, $submission_token, $honeypot_entered = false ) {
+		$classification_flag = 0;
 		$id = $form->get_id();
 		$test = self::is_test_mode( $id );
 		if ( self::was_already_sent( $id, $submission_token ) ) {
@@ -430,33 +429,93 @@ class YBPCXF_Public {
 			return self::send_error( $receipt['status'], $receipt['retry_after'] ?? 0 );
 		}
 		$details = $receipt['details'];
+		if ( $honeypot_entered && empty( $details['started'] ) ) {
+			$details['honeypot_entered'] = true;
+		}
+		$final = apply_filters( 'ybpcxf_submission_values', $values, $form );
+		if ( ! is_array( $final ) ) {
+			YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', 'RETRYABLE', $details );
+			return self::send_error( 'TEMP_ERROR' );
+		}
+		// The submitter's copy is sent before classification. Reuse the existing
+		// per-submission mail result to avoid sending it again on retry or review.
+		$prior = $details['mail']['autoreply'] ?? 'not_started';
+		if ( ! in_array( $prior, array( 'sent', 'skipped' ), true ) ) {
+			$details['mail']['autoreply'] = 'sending';
+			if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', 'STARTED', $details ) ) {
+				return self::send_error( 'TEMP_ERROR' );
+			}
+			try {
+				$sent = YBPCXF_Mailer::send_to_submitter( $form, $final, self::submission_context( $form, $submission_token ) );
+			} catch ( Throwable $error ) {
+				YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', 'UNCERTAIN', array() );
+				return self::send_error( 'UNCERTAIN' );
+			}
+			$details['mail']['autoreply'] = null === $sent ? 'skipped' : ( $sent ? 'sent' : 'failed' );
+			$next = false === $sent ? 'RETRYABLE' : 'RUNNING';
+			if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', $next, $details ) ) {
+				return self::send_error( 'UNCERTAIN' );
+			}
+			if ( false === $sent ) {
+				return self::send_error( 'TEMP_ERROR' );
+			}
+		}
+		// Classify first; each branch supplies a value for the same history row.
 		$trace = array();
-		$decision = ! empty( $details['started'] ) ? 'PASS' : YBPCXF_Spam::evaluate( $form, $values, $source, self::posted_text( 'ybpcxf_captcha_token' ), $trace );
+		$verification_retry = null;
+		if ( ! empty( $details['honeypot_entered'] ) ) {
+			$classification_flag = 2;
+			$trace[] = 'bot_signal';
+		} elseif ( empty( $details['started'] ) ) {
+			$decision = YBPCXF_Spam::evaluate( $form, $values, $source, self::posted_text( 'ybpcxf_captcha_token' ), $trace );
+			if ( 'SPAM' === $decision ) {
+				$classification_flag = 2;
+			} elseif ( 'REVIEW' === $decision || in_array( 'recaptcha_captcha_required', $trace, true ) || in_array( 'recaptcha_temp_error', $trace, true ) ) {
+				$classification_flag = 1;
+			} elseif ( 'PASS' !== $decision ) {
+				// Other verification services retain their existing retry behavior.
+				$verification_retry = $decision;
+			}
+		}
+
 		foreach ( $trace as $rule ) {
 			if ( 0 === strpos( $rule, 'recaptcha_' ) || 0 === strpos( $rule, 'turnstile_' ) ) {
 				YBPCXF_Spam_Storage::log( $id, $rule, '' );
 			}
 		}
-		if ( ! empty( $form->get_settings()['spam_rules']['detailed_log'] ) ) {
-			YBPCXF_Spam_Storage::log( $id, 'advanced_result', $source_hash, array( 'result' => $decision, 'rules' => $trace ) );
-		}
-		if ( 'PASS' === $decision ) {
-			return self::deliver( $form, $values, $submission_token, $receipt );
-		}
-		if ( 'SPAM' === $decision || 'REVIEW' === $decision ) {
-			$review = 'REVIEW' === $decision ? array( 'values' => $values, 'token' => $submission_token, 'reviewed_until' => time() + WEEK_IN_SECONDS, 'rules' => $trace ) : array();
-			if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', $decision, $review ) ) {
+
+		if ( null !== $verification_retry ) {
+			if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', 'RETRYABLE', $details ) ) {
 				return self::send_error( 'TEMP_ERROR' );
 			}
-			if ( 'SPAM' === $decision ) {
-				YBPCXF_Spam_Storage::log( $id, 'advanced_spam', $source_hash );
-			}
-			return array( 'success' => true, 'quiet' => true );
+			return self::send_error( $verification_retry );
 		}
-		if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', 'RETRYABLE', $details ) ) {
+
+		$status = array( 0 => 'RUNNING', 1 => 'REVIEW', 2 => 'SPAM' )[ $classification_flag ];
+		$details['classification_flag'] = $classification_flag;
+		$details['values'] = $details['values'] ?? $values;
+		if ( 1 === $classification_flag ) {
+			$details['reviewed_until'] = time() + WEEK_IN_SECONDS;
+			$details['rules'] = $trace;
+		}
+		if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', $status, $details ) ) {
 			return self::send_error( 'TEMP_ERROR' );
 		}
-		return self::send_error( $decision );
+
+		if ( ! empty( $form->get_settings()['spam_rules']['detailed_log'] ) ) {
+			$label = array( 0 => 'PASS', 1 => 'REVIEW', 2 => 'SPAM' )[ $classification_flag ];
+			YBPCXF_Spam_Storage::log( $id, 'advanced_result', $source_hash, array( 'result' => $label, 'rules' => $trace ) );
+		}
+		if ( 2 === $classification_flag ) {
+			YBPCXF_Spam_Storage::log( $id, in_array( 'bot_signal', $trace, true ) ? 'bot_signal' : 'advanced_spam', $source_hash );
+		}
+
+		$result = array( 'success' => true, 'quiet' => true );
+		if ( 0 === $classification_flag ) {
+			$receipt['details'] = $details;
+			$result = self::deliver( $form, $values, $submission_token, $receipt, $final );
+		}
+		return $result;
 	}
 
 	private static function submission_context( $form, $token, $duplicate = false ) {
@@ -485,31 +544,16 @@ class YBPCXF_Public {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return false;
 		}
-		$receipt = YBPCXF_Spam_Storage::claim_review( $id, $approve, get_current_user_id() );
-		if ( ! $receipt || ! $approve ) {
-			return (bool) $receipt;
-		}
-		$form = ybpcxf_get_form( $receipt['form_id'] );
-		$details = $receipt['details'];
-		if ( ! $form || 'publish' !== get_post_status( $receipt['form_id'] ) || ! is_array( $details['values'] ?? null ) ) {
-			YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', 'REVIEW', $details );
-			return false;
-		}
-		$validated = self::validate_values( $form, $details['values'], true );
-		if ( $validated['errors'] ) {
-			YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', 'REVIEW', $details );
-			return false;
-		}
-		$result = self::deliver( $form, $validated['values'], $details['token'], $receipt, true );
-		return $result['success'];
+		// Reviewing a held submission changes its classification, not its delivery.
+		return YBPCXF_Spam_Storage::classify_review( $id, $approve, get_current_user_id() );
 	}
 
-	private static function deliver( $form, $values, $token, $receipt, $review = false ) {
+	private static function deliver( $form, $values, $token, $receipt, $final = null ) {
 		$details = $receipt['details'];
-		$final = apply_filters( 'ybpcxf_submission_values', $values, $form );
+		$final = $final ?? apply_filters( 'ybpcxf_submission_values', $values, $form );
 		$hash = is_array( $final ) ? YBPCXF_Spam::content_hash( $final ) : false;
 		if ( false === $hash ) {
-			YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', $review ? 'REVIEW' : 'RETRYABLE', $details );
+			YBPCXF_Spam_Storage::transition( $receipt, 'RUNNING', 'RETRYABLE', $details );
 			return self::send_error( 'TEMP_ERROR' );
 		}
 		if ( ! empty( $details['started'] ) && ! hash_equals( $details['final_hash'], $hash ) ) {
@@ -531,7 +575,7 @@ class YBPCXF_Public {
 				$prepared = apply_filters( 'ybpcxf_prepare_submission', $context, $form, $final );
 				if ( is_wp_error( $prepared ) ) {
 					$details['prepare_retry'] = true;
-					$saved = YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', $review ? 'REVIEW' : 'RETRYABLE', $details );
+					$saved = YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', 'RETRYABLE', $details );
 					return self::send_error( $saved ? 'TEMP_ERROR' : 'UNCERTAIN' );
 				}
 				if ( ! is_array( $prepared ) || ! array_key_exists( 'accepted', $prepared ) || ! in_array( $prepared['accepted'], array( null, true, false ), true )
@@ -565,7 +609,7 @@ class YBPCXF_Public {
 					return self::send_error( 'UNCERTAIN' );
 				}
 				if ( $prepared['duplicate'] ) {
-					if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', 'ACCEPTED', array() ) ) {
+					if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', 'ACCEPTED', $details ) ) {
 						return self::send_error( 'UNCERTAIN' );
 					}
 					do_action( 'ybpcxf_duplicate_submission_blocked', $form, $final, $token, $prepared );
@@ -589,11 +633,11 @@ class YBPCXF_Public {
 				}
 				return $outcome;
 			};
-			$results = YBPCXF_Mailer::send( $form, $final, $context, $send, empty( $details['mail'] ) );
+			$results = YBPCXF_Mailer::send( $form, $final, $context, $send, $first );
 			$success = empty( $form->get_settings()['admin_mail_enabled'] ) || false !== ( $results['admin'] ?? false );
 			$success = (bool) apply_filters( 'ybpcxf_submission_success', $success, $results, $form, $final, $context ) || ! empty( $details['accepted'] );
 			if ( $success ) {
-				unset( $details['values'], $details['token'] );
+				unset( $details['token'] );
 				if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', 'ACCEPTED', $details ) ) {
 					return self::send_error( 'UNCERTAIN' );
 				}
@@ -601,7 +645,7 @@ class YBPCXF_Public {
 				do_action( 'ybpcxf_after_send', $form, $final, $results, $context );
 				return array( 'success' => true, 'mail' => $results );
 			}
-			if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', $review ? 'REVIEW' : 'RETRYABLE', $details ) ) {
+			if ( ! YBPCXF_Spam_Storage::transition( $receipt, 'STARTED', 'RETRYABLE', $details ) ) {
 				return self::send_error( 'UNCERTAIN' );
 			}
 			do_action( 'ybpcxf_send_failed', $form, $final, $results, $context );
@@ -644,8 +688,8 @@ class YBPCXF_Public {
 		}
 	}
 
-	private static function send_and_redirect( YBPCXF_Form $form, $values, $return_url, $submission_token, $instance_id ) {
-		$result = self::send_submission( $form, $values, $submission_token );
+	private static function send_and_redirect( YBPCXF_Form $form, $values, $return_url, $submission_token, $instance_id, $honeypot_entered ) {
+		$result = self::send_submission( $form, $values, $submission_token, $honeypot_entered );
 		if ( ! empty( $result['quiet'] ) ) {
 			self::quiet_response( false, $form, $instance_id, $return_url );
 			return;
@@ -714,7 +758,10 @@ class YBPCXF_Public {
 		return remove_query_arg( array( 'ybpcxf_thanks', 'ybpcxf_key' ), $return_url );
 	}
 
-	private static function encode_payload( $values, $form_id, $submission_token ) {
+	private static function encode_payload( $values, $form_id, $submission_token, $honeypot_entered = false ) {
+		if ( $honeypot_entered ) {
+			$values['__ybpcxf_honeypot_observation_v1'] = true;
+		}
 		$payload   = wp_json_encode( $values );
 		$signature = hash_hmac( 'sha256', $form_id . '|' . $submission_token . '|' . $payload, wp_salt( 'auth' ) );
 		return array( 'payload' => $payload, 'signature' => $signature );

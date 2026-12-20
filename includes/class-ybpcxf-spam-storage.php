@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** P06/P10: Site-local submission state and bounded abuse records. */
 class YBPCXF_Spam_Storage {
-	const SCHEMA = '1';
+	const SCHEMA = '2';
 
 	private static function table() {
 		global $wpdb;
@@ -45,6 +45,15 @@ class YBPCXF_Spam_Storage {
 			$table
 		) );
 		if ( 'InnoDB' !== $engine ) {
+			return false;
+		}
+		// Keep already-recorded normal submissions during upgrade; temporary rows keep their own expiry.
+		$flag = '%' . $wpdb->esc_like( '"classification_flag":0' ) . '%';
+		$values = '%' . $wpdb->esc_like( '"values":{' ) . '%';
+		if ( false === $wpdb->query( $wpdb->prepare(
+			"UPDATE $table SET expires=0 WHERE kind='receipt' AND status='ACCEPTED' AND expires>0 AND details LIKE %s AND details LIKE %s",
+			$flag, $values
+		) ) ) {
 			return false;
 		}
 		add_option( 'ybpcxf_spam_key', wp_generate_password( 64, true, true ), '', false );
@@ -152,7 +161,8 @@ class YBPCXF_Spam_Storage {
 							"DELETE FROM $table WHERE kind='alias' AND form_id=%d AND key_hash=%s AND expires<=%d",
 							$form_id, $key, $now
 						) );
-						if ( $wpdb->last_error || ! self::insert( 'alias', $form_id, $key, '', '', '', '', $now, (int) $row['expires'] ) ) {
+						$alias_expires = (int) $row['expires'] ?: $now + HOUR_IN_SECONDS;
+						if ( $wpdb->last_error || ! self::insert( 'alias', $form_id, $key, '', '', '', '', $now, $alias_expires ) ) {
 							return array( 'status' => 'TEMP_ERROR' );
 						}
 					}
@@ -211,8 +221,9 @@ class YBPCXF_Spam_Storage {
 	public static function transition( $receipt, $from, $to, $details = array() ) {
 		global $wpdb;
 		$now = self::clock();
-		$ttl = array( 'ACCEPTED' => 3600, 'SPAM' => 3600, 'REVIEW' => 604800, 'RETRYABLE' => 86400 );
-		$expires = isset( $ttl[$to] ) ? $now + $ttl[$to] : 0;
+		$ttl = array( 'ACCEPTED' => HOUR_IN_SECONDS, 'SPAM' => HOUR_IN_SECONDS, 'REVIEW' => WEEK_IN_SECONDS, 'RETRYABLE' => DAY_IN_SECONDS );
+		$normal_history = 'ACCEPTED' === $to && 0 === ( $details['classification_flag'] ?? null ) && isset( $details['values'] ) && is_array( $details['values'] );
+		$expires = ! $normal_history && isset( $ttl[ $to ] ) ? $now + $ttl[ $to ] : 0;
 		if ( isset( $details['reviewed_until'] ) && in_array( $to, array( 'RUNNING', 'REVIEW' ), true ) ) {
 			$review_expiry = (int) $details['reviewed_until'];
 			$expires = $expires ? min( $expires, $review_expiry ) : $review_expiry;
@@ -296,32 +307,33 @@ class YBPCXF_Spam_Storage {
 		return $wpdb->last_error ? null : array( 'rows' => $rows, 'page' => $page, 'pages' => $pages );
 	}
 
-	public static function claim_review( $id, $approve, $reviewer ) {
+	public static function classify_review( $id, $approve, $reviewer ) {
 		global $wpdb;
 		$table = self::table();
+		$now = self::clock();
+		if ( ! $now ) {
+			return false;
+		}
 		$row = $wpdb->get_row( $wpdb->prepare(
-			"SELECT * FROM $table WHERE id=%d AND kind='receipt' AND status='REVIEW' AND expires>UNIX_TIMESTAMP()", $id
+			"SELECT owner,details FROM $table WHERE id=%d AND kind='receipt' AND status='REVIEW' AND expires>UNIX_TIMESTAMP()", $id
 		), ARRAY_A );
 		if ( ! $row ) {
-			return null;
+			return false;
 		}
-		$receipt = array( 'id' => (int) $row['id'], 'owner' => $row['owner'], 'details' => json_decode( $row['details'], true ) ?: array(), 'form_id' => (int) $row['form_id'] );
-		$reviewed = array( 'reviewer' => $reviewer, 'reviewed_at' => self::clock() );
-		$details = $approve ? array_merge( $receipt['details'], $reviewed ) : $reviewed;
-		$receipt['details'] = $details;
-		$owner = wp_generate_uuid4();
-		$status = $approve ? 'RUNNING' : 'SPAM';
+		$details = json_decode( $row['details'], true ) ?: array();
+		$details['classification_flag'] = $approve ? 0 : 2;
 		$json = wp_json_encode( $details );
 		if ( false === $json ) {
-			return null;
+			return false;
 		}
+		$status = $approve ? 'ACCEPTED' : 'SPAM';
+		$expires = $approve && isset( $details['values'] ) && is_array( $details['values'] ) ? 0 : $now + HOUR_IN_SECONDS;
 		$updated = $wpdb->query( $wpdb->prepare(
-			"UPDATE $table SET status=%s,owner=%s,updated=UNIX_TIMESTAMP(),expires=%d,details=%s
-			WHERE id=%d AND status='REVIEW' AND owner=%s AND expires>UNIX_TIMESTAMP()",
-			$status, $owner, $approve ? (int) $row['expires'] : self::clock() + HOUR_IN_SECONDS, $json, $id, $row['owner']
+			"UPDATE $table SET status=%s,owner='',updated=UNIX_TIMESTAMP(),expires=%d,details=%s
+			WHERE id=%d AND kind='receipt' AND status='REVIEW' AND owner=%s AND expires>UNIX_TIMESTAMP()",
+			$status, $expires, $json, $id, $row['owner']
 		) );
-		$receipt['owner'] = $owner;
-		return 1 === $updated ? $receipt : null;
+		return 1 === $updated;
 	}
 
 	public static function cleanup() {

@@ -202,7 +202,7 @@ class YBPCXF_Spam_Admin {
 				<li><strong>標準Bot対策だけ使う</strong>場合は、対象フォームを選んで「表示」を押し、「標準Bot対策」が有効か確認します。CAPTCHAは「使わない」のままで構いません。</li>
 				<li><strong>CAPTCHAを追加する</strong>場合は、サイト共通設定で使用するサービスのキーとホストを保存してから、対象フォームで同じサービスを選んで保存します。1フォームにつき1サービスを選びます。</li>
 				<li><strong>営業・勧誘を確認待ちにする</strong>場合は、対象フォームで「営業・勧誘を確認待ちにする」を有効にして保存します。初期設定では通常どおり受け付け、通知します。</li>
-				<li><strong>送信結果を調べる</strong>場合は、このページの「管理者確認待ち」「受付結果の確認が必要な送信」「スパム対策ログ」を見ます。</li>
+				<li><strong>送信結果を調べる</strong>場合は、このページの「保留一覧」「受付結果の確認が必要な送信」「スパム対策ログ」を見ます。</li>
 			</ul>
 		</details>
 		<h2>設定する場所を選ぶ</h2>
@@ -220,6 +220,7 @@ class YBPCXF_Spam_Admin {
 			self::render_site_config();
 		}
 		self::render_reviews( $selected );
+		YBPCXF_Pending_Report::render_digest_settings();
 		self::render_uncertain();
 		self::render_diagnostics();
 		echo '</div>';
@@ -241,17 +242,17 @@ class YBPCXF_Spam_Admin {
 			<p><strong>CAPTCHA：</strong><?php echo esc_html( isset( $names[$provider] ) ? $names[$provider] . ' — ' . self::captcha_status( $site[$provider] ?? array(), '有効（設定値を保存済み）' ) : '使わない' ); ?></p>
 			<p><a href="<?php echo esc_url( add_query_arg( 'page', 'ybpcxf-spam', admin_url( 'options-general.php' ) ) ); ?>">サイト共通設定でキーとホスト名を確認する</a></p>
 			<?php if ( 'recaptcha' === $provider ) : ?>
-				<p>reCAPTCHA v3は送信ボタンを押したときに動作します。確認画面がある場合は、最後の送信で動作します。チェックボックスは表示されません。公開フォームで試しに送信し、下のログで「Google認証：通過」などの結果を確認できます。</p>
+				<p>reCAPTCHA v3は送信ボタンを押したときに動作します。確認画面がある場合は、最後の送信で動作します。チェックボックスは表示されません。スコアが低い場合や認証結果を得られない場合は確認待ちになり、管理者へのメールは送信しません。結果は下のログで確認できます。</p>
 			<?php endif; ?>
 			<p><label><input type="checkbox" name="standard" value="1" <?php checked( YBPCXF_Spam::enabled( $form ) ); ?>> 標準Bot対策</label></p>
-			<p class="description">標準Bot対策では、ダミー欄と送信の速さによる判定、送信元の確認、連続送信の制限、同じ内容の重複判定を行います。最初から有効で、外部サービスの登録は不要です。</p>
+			<p class="description">標準Bot対策では、ダミー欄への入力による判定、送信元の確認、連続送信の制限、同じ内容の重複判定を行います。最初から有効で、外部サービスの登録は不要です。</p>
 			<details>
 				<summary>標準Bot対策の判定と送信結果</summary>
 				<ul>
 					<li>同じフォームに同じ送信元から送信できる回数は、5分に5回、1時間に15回までです。上限に達すると、送信画面に再試行までの秒数が表示されます。共有回線では複数の利用者が同じ送信元になる場合があります。</li>
 					<li>同じフォームへ同じ送信元から同じ内容が10分以内に再送された場合は、重複受付を防ぎます。テストを続けるときは本文を変えてください。</li>
 					<li>送信元サイトがフォームのサイトと異なる場合は、サイト共通設定で許可したオリジンかを確認します。同じサイトで使う場合は通常、追加設定は不要です。</li>
-					<li>明確なスパムやBotには送信完了を表示します。管理者へのメール、自動返信、Customer登録、確認待ちへの記録は行いません。判断が曖昧な送信は「管理者確認待ち」で確認できます。</li>
+					<li>最後の送信で、設定した書式で入力者へメールを送信します。判定後に、フォームの入力内容と判定フラグを履歴に記録します。正常の場合だけ管理者へメールを送信します。</li>
 				</ul>
 			</details>
 			<p>サイトキーと秘密キーを登録する場合は、上の一覧から「サイト共通設定」を選んでください。</p>
@@ -265,7 +266,7 @@ class YBPCXF_Spam_Admin {
 			<h3>営業・勧誘への対策</h3>
 			<p><strong>現在の設定：</strong><?php echo YBPCXF_Spam::sales_enabled( $rules ) ? '確認待ちにする' : '無効'; ?></p>
 			<p><label><input type="checkbox" name="sales_review" value="1" <?php checked( YBPCXF_Spam::sales_enabled( $rules ) ); ?>> 営業・勧誘を確認待ちにする</label></p>
-			<p class="description">SEO・MEO、広告運用、制作の営業、相互リンクなどの判定条件は組み込み済みです。有効にすると、条件に該当する送信は管理者が承認するまで受付・通知しません。通常の問い合わせも条件に該当することがあります。追加語句の入力は任意です。</p>
+			<p class="description">SEO・MEO、広告運用、制作の営業、相互リンクなどの判定条件は組み込み済みです。有効にすると、条件に該当する送信は確認待ちになり、管理者には通知しません。管理画面で判定を変更しても、メールは送信しません。通常の問い合わせも条件に該当することがあります。追加語句の入力は任意です。</p>
 			<p><strong>サイト共通の語句：</strong><?php echo YBPCXF_Spam::sales_uses_common( $rules ) ? '使う' : '使わない'; ?></p>
 			<p><label><input type="checkbox" name="sales_use_common" value="1" <?php checked( YBPCXF_Spam::sales_uses_common( $rules ) ); ?>> サイト共通の語句も使う</label></p>
 			<p><a href="<?php echo esc_url( add_query_arg( 'page', 'ybpcxf-spam', admin_url( 'options-general.php' ) ) . '#ybpcxf-common-sales' ); ?>">サイト共通の語句を管理する</a></p>
@@ -418,8 +419,8 @@ class YBPCXF_Spam_Admin {
 			'recaptcha_pass'             => 'Google認証：通過',
 			'recaptcha_review'           => 'Google認証：判定スコアが低く確認待ち',
 			'recaptcha_spam'             => 'Google認証：ホスト名または操作が不一致',
-			'recaptcha_captcha_required' => 'Google認証：認証結果なし、無効、または期限切れ',
-			'recaptcha_temp_error'       => 'Google認証：キーの設定、通信、またはGoogleの応答を確認',
+			'recaptcha_captcha_required' => 'Google認証：認証結果なし、無効、または期限切れで確認待ち',
+			'recaptcha_temp_error'       => 'Google認証：設定・通信・応答のエラーで確認待ち',
 		);
 		foreach ( YBPCXF_Spam_Storage::diagnostic_list() as $row ) {
 			echo '<tr><td>' . esc_html( wp_date( 'Y-m-d H:i:s', (int) $row['created'] ) ) . '</td><td>' . esc_html( $row['form_id'] )
@@ -434,28 +435,35 @@ class YBPCXF_Spam_Admin {
 	}
 
 	private static function render_reviews( $selected ) {
-		echo '<h2>管理者確認待ち</h2>';
-		echo '<p>判断が曖昧な送信をここで確認します。対象を開き、通常の問い合わせなら「承認して受付」、不要なら「却下」を押します。承認前は通常受付やメール送信を行いません。</p>';
-		echo '<p>承認するとその送信を通常受付に進めます。一覧は新しい順で、100件を超える場合は「次のページ」で古い送信を開けます。確認待ちの内容は7日で期限切れになります。</p>';
+		echo '<h2 id="ybpcxf-pending-history">保留一覧</h2>';
+		echo '<p>送信履歴から保留（フラグ1）だけを表示しています。「詳細を見る」で入力内容を確認できます。「スパム」または「正常」を押すと判定だけが変わり、メールは送信されません。</p>';
+		echo '<p>一覧は新しい順で、100件を超える場合は「次のページ」で古い送信を開けます。確認待ちの内容は7日で期限切れになります。</p>';
 		$requested = self::review_page_number( $_GET['review_page'] ?? '' );
 		$result = YBPCXF_Spam_Storage::install() ? YBPCXF_Spam_Storage::review_page( $requested ) : null;
 		if ( null === $result ) {
-			echo '<p>確認待ち一覧を取得できませんでした。</p>';
+			echo '<p>保留一覧を取得できませんでした。</p>';
 			return;
 		}
 		$rows = $result['rows'];
 		if ( ! $rows ) {
-			echo '<p>確認待ちの送信はありません。</p>';
+			echo '<p>保留の送信はありません。</p>';
 			return;
 		}
+		echo '<table class="widefat striped"><thead><tr><th scope="col">受付番号</th><th scope="col">日時</th><th scope="col">フォーム</th><th scope="col">入力内容と判定</th></tr></thead><tbody>';
 		foreach ( $rows as $row ) {
-			$details = json_decode( $row['details'], true );
+			$details = json_decode( $row['details'], true ) ?: array();
+			$form = ybpcxf_get_form( (int) $row['form_id'] );
+			$labels = $form ? array_column( $form->get_input_fields(), 'label', 'key' ) : array();
 			?>
-			<details><summary><?php echo esc_html( '#' . $row['id'] . ' / ' . get_the_title( (int) $row['form_id'] ) . ' / ' . wp_date( 'Y-m-d H:i', (int) $row['created'] ) ); ?></summary>
-				<p><?php echo esc_html( implode( ', ', $details['rules'] ?? array() ) ); ?></p>
+			<tr>
+				<th scope="row"><?php echo esc_html( '#' . $row['id'] ); ?></th>
+				<td><?php echo esc_html( wp_date( 'Y-m-d H:i', (int) $row['created'] ) ); ?></td>
+				<td><?php echo esc_html( get_the_title( (int) $row['form_id'] ) ?: '#' . $row['form_id'] ); ?></td>
+				<td><details>
+				<summary aria-label="<?php echo esc_attr( '受付番号 ' . $row['id'] . ' の詳細を見る' ); ?>">詳細を見る</summary>
 				<dl>
 					<?php foreach ( $details['values'] ?? array() as $name => $value ) : ?>
-						<dt><strong><?php echo esc_html( $name ); ?></strong></dt>
+						<dt><strong><?php echo esc_html( $labels[ $name ] ?? $name ); ?></strong></dt>
 						<dd><?php echo nl2br( esc_html( is_array( $value ) ? implode( ', ', array_map( static fn( $part ) => is_scalar( $part ) ? (string) $part : '', $value ) ) : (string) $value ) ); ?></dd>
 					<?php endforeach; ?>
 				</dl>
@@ -465,12 +473,14 @@ class YBPCXF_Spam_Admin {
 					<input type="hidden" name="form_view" value="<?php echo esc_attr( $selected ); ?>">
 					<input type="hidden" name="receipt" value="<?php echo esc_attr( $row['id'] ); ?>">
 					<?php wp_nonce_field( 'ybpcxf_review_' . $row['id'] ); ?>
-					<button class="button button-primary" name="decision" value="approve">承認して受付</button>
-					<button class="button" name="decision" value="reject">却下</button>
+					<button class="button button-primary" name="decision" value="approve">正常</button>
+					<button class="button" name="decision" value="reject">スパム</button>
 				</form>
-			</details>
+			</details></td>
+			</tr>
 			<?php
 		}
+		echo '</tbody></table>';
 		if ( $result['pages'] > 1 ) {
 			$url = add_query_arg( array( 'page' => 'ybpcxf-spam', 'form' => $selected ), admin_url( 'options-general.php' ) );
 			echo '<nav aria-label="確認待ち一覧のページ切り替え">';

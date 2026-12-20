@@ -4,7 +4,7 @@ Tags: contact form, form builder, confirmation, shortcode, email
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.1.4
+Stable tag: 1.1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,7 +37,7 @@ Version 1.0.0 includes:
 * AJAX stage switching with History API support so Input, Confirmation, and Thanks do not reload the page.
 * Browser Back returns from Confirmation or Thanks to the originating input screen without resending mail.
 * Duplicate-send protection using a per-submission token.
-* Separate administrator notification and sender auto-reply settings.
+* Configure the message and format for the submitter copy and the administrator email.
 * To, CC, BCC, From, Reply-To, subject, body, plain-text/HTML mail, readable insertion tags, and a formatted all-fields tag.
 * Dynamic honeypot, rate limits, server-side validation, and nonce checks.
 * Add-on registration APIs for add-ons, field types, reusable fields, and form templates.
@@ -140,6 +140,12 @@ See `docs/addon-api.md` in the plugin package for examples.
 All JavaScript files included with this plugin are the human-readable source files used directly by WordPress. They are not generated or minified, and no build step is required to reproduce the distributed JavaScript.
 
 == Changelog ==
+
+
+= 1.1.6 =
+
+* For submitted forms, send the configured copy to the submitter before spam classification. Send the administrator email for accepted submissions; keep uncertain submissions in the review list. Do not repeat the submitter copy when approving a submission already sent a copy.
+* Adds a daily pending-submission report with a configurable hour, optional zero-count suppression, and an execution history.
 
 = 1.1.4 =
 

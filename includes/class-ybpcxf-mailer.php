@@ -25,11 +25,7 @@ class YBPCXF_Mailer {
 				return self::wp_mail( $args );
 			},
 			'autoreply' => static function () use ( $form, $values, $settings, $context ) {
-				if ( empty( $settings['autoreply_enabled'] ) ) {
-					return null;
-				}
-				$args = apply_filters( 'ybpcxf_autoreply_mail_args', self::build_autoreply_mail( $form, $values, $settings ), $form, $values, $context );
-				return empty( $args['to'] ) ? null : self::wp_mail( $args );
+				return self::send_to_submitter( $form, $values, $context );
 			},
 		);
 		foreach ( $operations as $channel => $operation ) {
@@ -40,6 +36,12 @@ class YBPCXF_Mailer {
 		return apply_filters( 'ybpcxf_mail_results', $results, $form, $values, $context );
 	}
 
+
+	public static function send_to_submitter( YBPCXF_Form $form, $values, $context ) {
+		$settings = $form->get_settings();
+		$args = apply_filters( 'ybpcxf_autoreply_mail_args', self::build_autoreply_mail( $form, $values, $settings ), $form, $values, $context );
+		return empty( $args['to'] ) ? null : self::wp_mail( $args );
+	}
 
 	public static function send_test( YBPCXF_Form $form, $values, $test_admin_email, $test_sender_email ) {
 		$test_admin_email  = sanitize_email( $test_admin_email );
@@ -59,16 +61,14 @@ class YBPCXF_Mailer {
 			}
 		}
 
-		if ( ! empty( $settings['autoreply_enabled'] ) ) {
-			if ( ! $test_sender_email || ! is_email( $test_sender_email ) ) {
-				$results['autoreply'] = false;
-			} else {
-				$args = self::build_autoreply_mail( $form, $values, $settings );
-				$args['to']      = array( $test_sender_email );
-				$args['subject'] = __( '[TEST] ', 'ybp-cx-form' ) . $args['subject'];
-				$args['headers'] = self::remove_recipient_headers( $args['headers'] );
-				$results['autoreply'] = self::wp_mail( $args );
-			}
+		if ( ! $test_sender_email || ! is_email( $test_sender_email ) ) {
+			$results['autoreply'] = false;
+		} else {
+			$args = self::build_autoreply_mail( $form, $values, $settings );
+			$args['to']      = array( $test_sender_email );
+			$args['subject'] = __( '[TEST] ', 'ybp-cx-form' ) . $args['subject'];
+			$args['headers'] = self::remove_recipient_headers( $args['headers'] );
+			$results['autoreply'] = self::wp_mail( $args );
 		}
 
 		return $results;
@@ -113,11 +113,8 @@ class YBPCXF_Mailer {
 	}
 
 	private static function build_autoreply_mail( YBPCXF_Form $form, $values, $settings ) {
-		$to_key = sanitize_key( $settings['autoreply_to_field'] );
-		$to     = '';
-		if ( $to_key && ! empty( $values[ $to_key ] ) && is_email( $values[ $to_key ] ) ) {
-			$to = sanitize_email( $values[ $to_key ] );
-		}
+		$email = $values['email'] ?? '';
+		$to    = is_string( $email ) && is_email( $email ) ? sanitize_email( $email ) : '';
 
 		$headers = self::base_headers(
 			$settings['autoreply_from_name'],

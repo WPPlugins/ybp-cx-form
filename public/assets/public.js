@@ -162,7 +162,7 @@
 		if (button) {
 			button.disabled = true;
 		}
-		providerToken(container).then(function (token) {
+		function continueSubmission(token) {
 			if (!document.contains(form)) {
 				return;
 			}
@@ -183,12 +183,21 @@
 				}
 				window.HTMLFormElement.prototype.submit.call(form);
 			}
-		}).catch(function () {
+		}
+		function showVerificationError() {
 			if (message) {
 				message.textContent = config.captchaFailed || 'Verification did not complete. Please reload the page and try again.';
 				message.hidden = false;
 			}
-		}).finally(function () {
+		}
+		providerToken(container).then(continueSubmission, function () {
+			if (container.dataset.ybpcxfCaptcha === 'recaptcha') {
+				// Let the server record the request as held when Google verification is unavailable.
+				continueSubmission('');
+			} else {
+				showVerificationError();
+			}
+		}).catch(showVerificationError).finally(function () {
 			verified.delete(form);
 			verifying.delete(form);
 			if (button && document.contains(form) && !form.closest('.ybpcxf-is-processing')) {

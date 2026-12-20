@@ -25,6 +25,7 @@ class YBPCXF_Plugin {
 
 		YBPCXF_Admin::init();
 		YBPCXF_Spam_Admin::init();
+		YBPCXF_Pending_Report::init();
 		add_action( 'ybpcxf_spam_cleanup', array( 'YBPCXF_Spam_Storage', 'cleanup' ) );
 		YBPCXF_Public::init();
 
@@ -77,6 +78,7 @@ class YBPCXF_Plugin {
 
 	public static function deactivate() {
 		wp_clear_scheduled_hook( 'ybpcxf_spam_cleanup' );
+		wp_unschedule_hook( YBPCXF_Pending_Report::CRON );
 		flush_rewrite_rules();
 		do_action( 'ybpcxf_deactivated', YBPCXF_VERSION );
 	}
